@@ -250,6 +250,34 @@ const seenCount = (page) => page.evaluate(() => progress.seen.length);
     await tp.close();
   }
 
+  /* ---------------------------------------------------------------------
+     A right answer pops to about 104% of its size. On a wide screen that
+     poked past the answer area, which scrolls, so a horizontal scrollbar
+     flashed up under the explanation after every answer.
+     --------------------------------------------------------------------- */
+  for (const [w, h] of [[1207, 700], [1280, 800], [1207, 560], [390, 844]]) {
+    const sp = suite.watch(await browser.newPage({ viewport: { width: w, height: h } }));
+    await sp.goto(GAME_URL + "?debug");
+    await sp.waitForFunction(() => window.__dbg);
+    await sp.locator("#playBtn").click();
+    await sp.waitForFunction(() => document.querySelector("#quiz").classList.contains("active") && !state.locked);
+    // Watch every frame of the answer's pop for a scrollbar taking room at the bottom of the area.
+    const bar = await sp.evaluate(() => new Promise((done) => {
+      const q = document.getElementById("qArea");
+      let worst = 0, frames = 0;
+      const look = () => {
+        const cs = getComputedStyle(q);
+        const sideways = q.scrollWidth > q.clientWidth && cs.overflowX !== "hidden" && cs.overflowX !== "clip";
+        worst = Math.max(worst, sideways ? q.scrollWidth - q.clientWidth : 0);
+        if (++frames < 60) requestAnimationFrame(look); else done(worst);
+      };
+      __dbg.noGolden(); __dbg.correct();
+      requestAnimationFrame(look);
+    }));
+    ck(bar === 0, `${w}x${h}: a right answer's pop gives the answer area no sideways scrollbar (${bar} px of sideways scroll)`);
+    await sp.close();
+  }
+
   await browser.close();
   suite.report();
 })();
