@@ -104,6 +104,9 @@ async function resetProgress(page) {
     try { localStorage.clear(); } catch (e) {}
     progress.seen = [];
     progress.best = {};
+    progress.cm = {};
+    Stars.reset();
+    Stars.fresh = [];
     progress.muted = false;
     progress.length = 10;
   });

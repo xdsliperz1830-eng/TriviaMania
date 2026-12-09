@@ -41,6 +41,8 @@ const SCENARIOS = [
   // The next question is a golden one: the badge turns gold and the sheen crosses the card once.
   { name: "golden reveal",      setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.correct(); __dbg.golden(1); }); }, fire: "__dbg.next()" },
   { name: "results reveal",    setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.correct(); }); }, fire: "__dbg.results()" },
+  // The round's answers earn a category star: the goal line fills, pops and chimes on top of the reveal.
+  { name: "results + star",    setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); progress.cm[state.round[0].category] = 4; __dbg.correct(); }); }, fire: "__dbg.results()" },
   { name: "blocks: idle board", setup: async (p) => { await p.evaluate(() => __dbg.startBlocks()); }, fire: "" },
   { name: "blocks: pick group", setup: async (p) => { await p.evaluate(() => __dbg.startBlocks()); }, fire: "__dbg.pickBlocks()" },
   { name: "blocks: blast",      setup: async (p) => { await p.evaluate(() => { __dbg.startBlocks(); __dbg.pickBlocks(); }); }, fire: "__dbg.blastBlocks()" },

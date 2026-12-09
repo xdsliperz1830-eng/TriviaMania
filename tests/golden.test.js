@@ -368,9 +368,9 @@ async function scoring(browser) {
   ck(recap.every((x) => x.fits), "the chip fits in its row");
   ck(await page.evaluate(() => document.getElementById("resScore").textContent === String(state.score)), "the results show the total with the doubled points in it");
 
-  // Saved progress: the best score for the length, nothing new.
+  // Saved progress: the best score for the length, nothing new ("cm" is the category stars' counter).
   const saved = await page.evaluate(() => ({ keys: Object.keys(progress).sort().join(), best: progress.best[10], score: state.score }));
-  ck(saved.best === saved.score && saved.keys === "best,daily,days,lang,length,mode,music,muted,seen",
+  ck(saved.best === saved.score && saved.keys === "best,cm,daily,days,lang,length,mode,music,muted,seen",
      `nothing new is saved: the progress fields are unchanged (${saved.keys})`);
   await page.context().close();
 

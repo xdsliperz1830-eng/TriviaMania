@@ -1154,6 +1154,27 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
 .cat .nm{-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word}
 .cat.long-name .nm{font-size:.82em;letter-spacing:-.3px}
 
+/* ---- category stars ----
+   Three pips laid over the lower edge of a category card's icon, so no card
+   changes size. Each pip is a dark star with a smaller star inside it: white
+   until that star is earned, then gold. Shapes only, and nothing moves. */
+.cat .emoji{position:relative}
+.cat .stars{position:absolute;left:50%;bottom:-6px;display:flex;transform:translateX(-50%);pointer-events:none}
+.cat .stars i,.cat .stars i::after,.res-goal.won::before{
+  clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.cat .stars i{position:relative;flex:0 0 auto;width:12px;height:12px;background:var(--ink)}
+.cat .stars i::after{content:"";position:absolute;inset:0;background:#fff;transform:scale(.6);transform-origin:50% 52%}
+.cat[data-stars="1"] .stars i:nth-child(-n+1)::after,
+.cat[data-stars="2"] .stars i:nth-child(-n+2)::after,
+.cat[data-stars="3"] .stars i::after{background:var(--gold)}
+/* The results screen's goal line: one line whose height is reserved, so it can fill or stay empty without moving anything. */
+.res-goal{margin:10px 0 0;height:1.12rem;line-height:1.12rem;font-size:.86rem;font-weight:900;color:var(--ink-soft);
+  display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.res-goal.won{color:var(--ink)}
+.res-goal.won::before{content:"";flex:0 0 auto;width:1.05em;height:1.05em;background:var(--gold-2)}
+/* A long line (a long category name, in a wordier language) on a narrow phone: smaller type, same height. */
+@media (max-width:359px){ .res-goal.long{font-size:.74rem} }
+
 /* Laptops and monitors: a wider column. At 620px the four category cards
    were 148px wide, too narrow for "General Knowledge" or "Technology". The
    height condition keeps phones in landscape on their own layout. */
@@ -1368,6 +1389,7 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
         <h2 class="res-title" id="resTitle">Quiz Complete!</h2>
         <p class="res-msg" id="resMsg">Nice work.</p>
         <div><span class="res-score" id="resScore">0</span><span class="res-score-lab" data-i18n="totalPoints">Total Points</span></div>
+        <p class="res-goal" id="resGoal" role="status"></p>
         <p class="res-daily" id="resDaily" hidden></p>
         <div class="res-new-best" id="resNewBest"><img class="ico" src="assets/icons/trophy.png" alt="" draggable="false"> <span data-i18n="newBest">NEW BEST SCORE!</span></div>
       </div>
@@ -3640,6 +3662,13 @@ const Sound = (() => {
       rumbling = null;
     },
     start()   { [392, 523.25, 659.25].forEach((f, i) => tone(f, i * 0.08, 0.24, "triangle", 0.22)); },
+    /** A category star earned: two bright notes, B5 then E6, `at` seconds from
+        now (after the finish tune). No louder than that tune. */
+    star(at) {
+      const t0 = at || 0;
+      tone(987.77, t0, 0.1, "triangle", 0.2);
+      tone(1318.51, t0 + 0.08, 0.3, "triangle", 0.2);
+    },
     finish(good) {
       const notes = good ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [440, 392, 349.23, 293.66];
       notes.forEach((f, i) => tone(f, i * 0.13, 0.45, "triangle", 0.24));
@@ -3947,6 +3976,9 @@ const STR_EN = {
   ptsBase: "100 base", ptsSpeed: "{n} speed", ptsStreak: "{n} streak", ptsGolden: "x2 golden",
   goldenHit: "Golden! x2", goldenAria: "Golden question: double points",
   toBest: "{n} TO BEST",
+  starsGot: "{cat}: {n} stars!", starsGot_1: "{cat}: first star!",
+  starGoal: "{cat}: {n} more for a star", starGoal_1: "{cat}: 1 more for a star",
+  starsAria: "{n} of 3 stars", nearBest: "Only {n} pts from your best!",
   answerIs: "The answer is {a}.",
   combo3: "On fire!", combo5: "Blazing!", combo7: "Unstoppable!", combo10: "Legendary!",
   tier100: "Flawless Blast!", tier100m: "A perfect round. You did not miss a single question.",
@@ -4134,6 +4166,7 @@ const progress = {
   lang: "",        // chosen language code; empty until the player picks one, so the device's is used
   daily: null,     // { date, score, correct } for the last daily challenge played
   days: null,      // { last, count, best }: the run of consecutive days with a daily played
+  cm: {},          // category stars: correct answers per category key, counted over finished rounds
   length: 10       // DEFAULT_ROUND_SIZE, restated so this stays declaration-order safe
 };
 
@@ -4198,6 +4231,16 @@ function applyProgress(data) {
   }
   const len = parseInt(data.length, 10);
   if (!isNaN(len)) progress.length = len;
+  // Category stars: the larger count wins, so a cloud save never takes any
+  // away. Only whole, non-negative numbers for categories the game has.
+  if (data.cm && typeof data.cm === "object") {
+    Object.keys(CATEGORIES).forEach((k) => {
+      const v = data.cm[k];
+      if (typeof v === "number" && isFinite(v) && v >= 0 && Math.floor(v) === v) {
+        progress.cm[k] = Math.max(progress.cm[k] || 0, v);
+      }
+    });
+  }
 }
 
 /** Load once at boot: cloud when inside YouTube, this device otherwise. */
@@ -4211,7 +4254,8 @@ function hydrateProgress() {
 
 function snapshotProgress() {
   return { seen: progress.seen, best: progress.best, muted: progress.muted, music: progress.music,
-           length: progress.length, mode: progress.mode, lang: progress.lang, daily: progress.daily, days: progress.days };
+           length: progress.length, mode: progress.mode, lang: progress.lang, daily: progress.daily, days: progress.days,
+           cm: progress.cm };
 }
 
 /** Write through to this device now, and to the cloud on a debounce. */
@@ -4400,6 +4444,70 @@ function chaseTag(best, score) {
   return best > 0 && gap > 0 && gap <= CHASE_RANGE ? { kind: "best", text: t("toBest", { n: gap }) } : null;
 }
 
+/* ---- category stars -----------------------------------------------------
+   Every category card has three stars to earn. A correct answer in a round
+   that is played to its end counts for the question's category, in any mode:
+   quiz rounds, the Daily Challenge (scored here or by a server) and Block
+   Blitz. Answers are tallied while the round runs and added to the save when
+   it finishes, so a round the player quits pays nothing. This is a counter
+   on this device and in the save, nothing else: it never touches a score.
+   ------------------------------------------------------------------------ */
+const STAR_AT = [5, 20, 50];          // correct answers for one, two and three stars
+const STAR_CHIME_AT = 1.05;           // seconds into the results screen: the finish tune has played out by then
+
+/** Stars earned with n correct answers: 0 to 3. */
+function starsFor(n) {
+  return STAR_AT.reduce((got, at) => got + (n >= at ? 1 : 0), 0);
+}
+
+const Stars = {
+  tally: {},        // this round's correct answers by category
+  fresh: [],        // categories that earned a star since the home screen was last shown
+  count: (cat) => progress.cm[cat] || 0,
+  of: (cat) => starsFor(progress.cm[cat] || 0),
+  /** A round begins: nothing counted yet. */
+  reset() { Stars.tally = {}; },
+  /** One correct answer in the running round. */
+  credit(cat) {
+    if (CATEGORIES[cat]) Stars.tally[cat] = (Stars.tally[cat] || 0) + 1;
+  },
+  /**
+   * A round was played to its end: add its tally to the save (one
+   * markProgressDirty) and empty it, so a second call pays nothing. Returns
+   * what the results screen says about it: `earned`, the category that
+   * gained a star and how many it has now (the one with the most, when
+   * several did), and `near`, the category among `played` that is closest to
+   * its next star with 3 or fewer answers to go. Either can be null.
+   */
+  commit(played) {
+    let earned = null, near = null, any = false;
+    Object.keys(Stars.tally).forEach((cat) => {
+      const before = Stars.of(cat);
+      progress.cm[cat] = Stars.count(cat) + Stars.tally[cat];
+      any = true;
+      const now = Stars.of(cat);
+      if (now > before) {
+        if (Stars.fresh.indexOf(cat) === -1) Stars.fresh.push(cat);
+        if (!earned || now > earned.stars) earned = { cat, stars: now };
+      }
+    });
+    Stars.tally = {};
+    if (any) markProgressDirty();
+    (played || []).forEach((cat) => {
+      const next = STAR_AT[Stars.of(cat)];
+      if (!CATEGORIES[cat] || next == null) return;      // all three earned
+      const left = next - Stars.count(cat);
+      if (left <= 3 && (!near || left < near.left)) near = { cat, left };
+    });
+    return { earned, near };
+  }
+};
+
+/** How far a finished quiz round fell short of the best it was racing, when it came close (85% or more): a number of points, or 0. */
+function nearBestGap(best, score) {
+  return best > 0 && score < best && score >= best * 0.85 ? best - score : 0;
+}
+
 /* ---- daily challenge ---------------------------------------------------
    Everyone gets the same ten questions on a given day, one from each
    category, with no server: the day's date seeds a small PRNG that picks the
@@ -4525,9 +4633,17 @@ const UI = {
       b.dataset.cat = key;
       b.setAttribute("aria-pressed", state.category === key ? "true" : "false");
       b.innerHTML =
-        '<span class="emoji" aria-hidden="true">' + icon(iconName) + '</span>' +
+        '<span class="emoji" aria-hidden="true">' + icon(iconName) +
+          (CATEGORIES[key] ? '<span class="stars"><i></i><i></i><i></i></span>' : "") + '</span>' +
         '<span class="meta"><span class="nm"></span><span class="ct"></span></span>';
       b.querySelector(".nm").textContent = name;
+      // Category stars: three pips over the icon's lower edge, gold up to the
+      // number earned. The pips are decoration; the count is in the card's name.
+      if (CATEGORIES[key]) {
+        const got = Stars.of(key);
+        b.dataset.stars = got;
+        b.setAttribute("aria-label", name + ", " + count + ", " + t("starsAria", { n: got }));
+      }
       // One long word ("Allgemeinwissen") can't wrap, so it gets slightly smaller type instead.
       if (/\S{12,}/.test(name)) b.classList.add("long-name");
       b.querySelector(".ct").textContent = count;
@@ -4824,6 +4940,52 @@ const UI = {
     UI.buildCategoryGrid();
     UI.renderDaily();
     UI.updatePlayHint();
+    UI.bumpStarred();
+  },
+
+  /** Back home after a round that earned a star: that category's card bumps once, so the player sees where it landed. */
+  bumpStarred() {
+    const keys = Stars.fresh;
+    Stars.fresh = [];
+    if (reducedMotion()) return;
+    keys.forEach((key) => {
+      const card = document.querySelector('#catGrid .cat[data-cat="' + key + '"]');
+      if (!card || !card.animate) return;
+      card.animate([{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }],
+                   { duration: 420, delay: 260, easing: "cubic-bezier(.2,1.4,.4,1)" });
+    });
+  },
+
+  /**
+   * The results screen's one goal line: a star earned this round, else how
+   * close the score came to the best, else a star that is nearly earned, else
+   * nothing. The element keeps its height when empty, so nothing moves.
+   * `stars` is what Stars.commit returned; `gap` is nearBestGap's answer.
+   */
+  renderGoal(stars, gap) {
+    const el = $("resGoal");
+    const name = (cat) => CATEGORIES[cat].name;
+    let text = "", won = false;
+    if (stars.earned) {
+      text = I18n.tn("starsGot", stars.earned.stars, { cat: name(stars.earned.cat) });
+      won = true;
+    } else if (gap > 0) {
+      text = t("nearBest", { n: gap });
+    } else if (stars.near) {
+      text = I18n.tn("starGoal", stars.near.left, { cat: name(stars.near.cat) });
+    }
+    el.textContent = text;
+    el.classList.toggle("won", won);
+    el.classList.toggle("long", text.length > 30);   // smaller type on a narrow phone, see the CSS
+    if (el._pop) { el._pop.cancel(); el._pop = null; }
+    if (!won) return;
+    // After the score has landed and the finish tune has played out: a pop and a two-note chime.
+    Sound.star(STAR_CHIME_AT);
+    if (el.animate && !reducedMotion()) {
+      el._pop = el.animate([{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1.14)", opacity: 1, offset: .6 },
+                            { transform: "none", opacity: 1 }],
+                           { duration: 420, delay: STAR_CHIME_AT * 1000, easing: "cubic-bezier(.3,1.3,.5,1)", fill: "backwards" });
+    }
   },
 
   updateMuteButtons() {
@@ -5200,7 +5362,7 @@ const UI = {
     Sound.record(soundAt);
   },
 
-  renderResults(newBest) {
+  renderResults(newBest, stars, gap) {
     const total = state.round.length;
     const acc = Math.round((state.correctCount / total) * 100);
 
@@ -5229,6 +5391,7 @@ const UI = {
       daily.textContent = I18n.tn("dailyRes", n);
     }
     $("againBtn").textContent = state.daily ? t("playQuizBtn") : t("again");
+    UI.renderGoal(stars || { earned: null, near: null }, gap || 0);
 
     const list = $("reviewList");
     list.innerHTML = "";
@@ -5417,6 +5580,7 @@ const Game = {
     state.bestAtStart = state.daily ? 0 : loadBest(state.roundSize);
     state.passedBest = false;
     $("scoreBox").classList.remove("record");
+    Stars.reset();
 
     $("scoreVal").textContent = "0";
     UI.setProgress(0);
@@ -5486,6 +5650,7 @@ const Game = {
       state.correctCount++;
       state.streak++;
       state.bestStreak = Math.max(state.bestStreak, state.streak);
+      Stars.credit(q.category);             // category stars: counted now, saved only if the round is finished
 
       const speedBonus = Math.round(MAX_SPEED_BONUS * (timeLeft / TIME_LIMIT));
       const streakBonus = Math.min(MAX_STREAK_BONUS, (state.streak - 1) * STREAK_STEP);
@@ -5605,12 +5770,16 @@ const Game = {
       newBest = state.score > loadBest(state.roundSize);
       if (newBest) saveBest(state.roundSize, state.score);
     }
+    // Category stars: the round was finished, so its correct answers count.
+    // A local counter only; the score and what is reported are untouched.
+    const stars = Stars.commit(state.round.map((q) => q && q.category));
+    const gap = state.daily ? 0 : nearBestGap(state.bestAtStart, state.score);
 
     Music.setMode("home");
     UI.setHeat(0);
     // The home grid is rebuilt when the player goes back to it (quitToHome),
     // not here: rebuilding it while the results screen opens cost a long frame.
-    UI.renderResults(newBest);
+    UI.renderResults(newBest, stars, gap);
     UI.showScreen("results");
     Sound.finish(state.correctCount >= state.round.length / 2);
 
@@ -5953,6 +6122,7 @@ const Blocks = (() => {
     if (right) {
       streak++; correctCount++;
       bestStreak = Math.max(bestStreak, streak);
+      Stars.credit(q.cat);           // category stars: saved when the game ends, not if it is quit
       const points = worth(picked.blocks.length, streak);
       score += points;
       fb.className = "bk-fb good";
@@ -6207,6 +6377,9 @@ const Blocks = (() => {
     Music.setMode("home");
     UI.setHeat(0);
     const newBest = score > best;
+    // Category stars: the game ran to its end, so its correct answers count.
+    // No line on this card (it has no room in landscape): the home card shows it.
+    Stars.commit();
     if (newBest) { best = score; progress.best.blocks = score; markProgressDirty(); flushProgress(); }
     if (typeof Platform.blitzScore === "function") { try { Platform.blitzScore(score); } catch (e) {} }
     $("bkOverScore").textContent = score;
@@ -6273,6 +6446,7 @@ const Blocks = (() => {
     paused = false; autoPickMs = AUTO_PICK_MS;
     best = parseInt(progress.best.blocks, 10) || 0;
     passedBest = false;
+    Stars.reset();
     $("bkBestBox").classList.remove("record");
     $("bkOver").classList.remove("show");
     closeSheet();
@@ -6377,6 +6551,7 @@ const Blocks = (() => {
       }
       // the open question's clock: it keeps running from here
       if (opts.timeLeft != null && q && !locked) { timeLeft = opts.timeLeft; endsAt = performance.now() + timeLeft * 1000; }
+      if (opts.over) gameOver();     // the stack reached the top, without the dozen wrong answers that takes
       if (opts.clearColumn != null) {
         const c = opts.clearColumn;
         for (let r = 0; r < ROWS; r++) if (grid[c][r]) { grid[c][r].el.remove(); grid[c][r] = null; }
