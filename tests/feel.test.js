@@ -424,6 +424,8 @@ async function countdown(browser) {
   await page.waitForFunction(() => { const d = Blocks.debug(); return !d.busy && !d.open && !d.over; });
   await page.locator("#bkBoard .bk-block:not(.pop)").first().click();
   await page.waitForFunction(() => Blocks.debug().open);
+  // Let the question's clock draw a frame or two first: its first frame only notes the second it is in, without a tick.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 120)))));
   await page.evaluate(() => { window.__ticks = []; window.__audio.osc = []; Blocks.testSetup({ timeLeft: 2.95 }); });   // well inside the third second, so a slow frame cannot skip its tick
   await page.waitForFunction(() => !Blocks.debug().open, null, { timeout: 8000 });   // time runs out and the sheet closes
   const bkAsked = await page.evaluate(() => window.__ticks);
