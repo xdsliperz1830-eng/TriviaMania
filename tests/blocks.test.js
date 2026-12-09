@@ -179,6 +179,12 @@ const ck = (condition, message) => suite.check(condition, message);
   ck(await page.evaluate(() => document.activeElement.classList.contains("bk-block")),
      "after a turn, the arrow keys pick up again on the board");
 
+  // This page now waits about five seconds while another page does its work
+  // below: just long enough for the auto-pick to open a question on it, after
+  // which the arrow keys checked on it further down would do nothing. The
+  // auto-pick has its own page and its own checks, so it is off here.
+  await page.evaluate(() => Blocks.testSetup({ autoPick: 0 }));
+
   /* ---------------- a closed sheet stays hidden ---------------- */
   // Regression: on iPhone, when Safari's toolbar collapses, the visible area
   // grows past the page's 100% height. A sheet that was only slid down then

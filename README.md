@@ -9,10 +9,20 @@ at runtime reads them.
 
 **Play:** open `index.html` in any modern browser.
 
-It runs in two places from the same file: as an ordinary web page, and inside
-YouTube as a Playable. The YouTube Playables SDK is loaded first and wrapped in a
-`Platform` adapter; outside YouTube that request simply fails and the game runs
-standalone, saving progress to `localStorage` instead of the cloud.
+It runs in four places from the same file: as an ordinary web page, inside
+YouTube as a Playable, on Reddit as a Devvit app (`reddit/`), and on Android
+as a Capacitor app with AdMob ads between rounds (`android/`, see
+[`android/README.md`](android/README.md)). The YouTube
+Playables SDK is loaded first and wrapped in a `Platform` adapter; outside
+YouTube that request simply fails and the game runs standalone, saving progress
+to `localStorage` instead of the cloud. Another host can replace the adapter
+by defining `window.BrainBlastPlatform` before the game's script runs; the
+Reddit version does this to add a server-scored Daily Challenge and
+leaderboards (see [`reddit/README.md`](reddit/README.md)).
+
+On YouTube only the Daily Challenge score is sent (`sendScore`): it is the one
+round that is the same for everyone, once a day, so the "highest score" YouTube
+shows means the same thing for every player.
 
 ## Modes
 
@@ -95,6 +105,24 @@ sits beside the board instead of over it.
   own record.
 - Scoring: **100 points** per correct answer, up to **+50** for answering
   quickly, and up to **+50** more for a streak (+10 per consecutive correct).
+- **Golden questions** score double. A normal round has one for every five
+  questions, marked in gold on the progress bar from the start; the last
+  question is always golden, the first never is, and no two are in a row. The
+  Daily Challenge has none, so its score means the same for everyone.
+- **Heat:** a streak of 3, 5, 7 and 10 raises the heat. The screen edges glow,
+  the right-answer sound climbs and the music adds layers and speed. Losing a
+  streak of 3 or more is heard. Heat changes no points.
+- **Countdown:** a bolt sits on the timer while a FAST answer (first 3
+  seconds) is still on offer, the last five ticks rise in pitch, and a right
+  answer with 3 seconds or less left is tagged CLUTCH.
+- **Race your best:** within 300 points of the best for that length, a right
+  answer shows "N TO BEST"; passing it plays a NEW BEST moment on the spot.
+  A best that was passed is kept even if the round is then left. Not in the
+  Daily Challenge.
+- **Category stars:** every right answer in a finished round (quiz, daily or
+  Block Blitz) counts for its category: 5, 20 and 50 earn that card's three
+  stars. The results screen shows one goal line: a star earned, a near miss
+  on the best, or a star that is close.
 - The countdown ring turns yellow at 5 seconds and red at 3, with a matching
   audio tick. Running out of time reveals the answer and breaks the streak.
 - Results show the final score, correct count, accuracy, best streak, a
@@ -167,14 +195,21 @@ npm test                 # all suites
 npm test -- rotation     # one suite by name prefix
 ```
 
-Fourteen suites in `tests/` drive the real page in a headless browser: gameplay,
+Nineteen suites in `tests/` drive the real page in a headless browser: gameplay,
 question rotation, round length, geography balance, picker layout, an
 18-viewport layout sweep, regressions for previously fixed defects, the launcher
 icons and manifest, the background music, Block Blitz, the daily challenge (on a
 fixed clock), the languages, the YouTube Playables integration (against a mock `ytgame`,
-since YouTube is not reachable from a test runner), and performance against the
-published Playables limits under CPU throttling. They run in CI on every push
-and pull request.
+since YouTube is not reachable from a test runner), the pluggable platform
+hooks (server-run daily, leaderboard, against a mock host), and performance
+against the published Playables limits under CPU throttling. Four more cover
+the game-feel upgrades: `feel` (heat, countdown, Block Blitz blast), `golden`,
+`record` and `stars`. They run in CI on
+every push and pull request, alongside the Reddit and Android apps' own tests
+(`npm test --prefix reddit`, `npm test --prefix android`); the Android job also
+builds a debug APK and keeps it on the run's page.
+
+The privacy policy for every version is `privacy.html`, published with the game.
 
 ## Building for submission
 

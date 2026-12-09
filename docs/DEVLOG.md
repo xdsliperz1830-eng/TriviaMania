@@ -3,6 +3,124 @@
 Decisions, measurements and what is deliberately not done yet, so the next
 session starts from facts instead of memory. Newest first.
 
+## Six upgrades for feel and replay
+
+Chosen by a panel (four designers, 23 proposals, two judges); the six both
+judges backed were built one at a time, each with its own tests and commit.
+
+- **Heat** (`heatOf`, `UI.setHeat`, `Music.setHeat`): streak levels at 3, 5, 7
+  and 10 drive an edge glow, `Sound.correct(streak)` and music layers. One
+  setter; nothing else may change the music's intensity.
+- **Countdown**: bolt on the timer for the FAST window, rising ticks, CLUTCH.
+  `UI.floatPoints(points, at, tags)` takes a tag list and shows two chips at
+  most, in the order of `FLOAT_TAG_KINDS`.
+- **Block Blitz ripple**: pops spread from the tapped block, `Sound.blast(n)`.
+  A turn is at most 1490 ms, as before.
+- **Golden questions** (`pickGolden`, `isGolden`): the only scoring change.
+  Normal quiz rounds only, never a Daily (local or server-run).
+- **Race your best** (`passesBest`, `chaseTag`, `UI.recordMoment`).
+- **Category stars** (`Stars`, `progress.cm`): the only change to the save.
+  Merged with `Math.max`; old saves load as zeros.
+
+### Decisions
+
+- The Daily Challenge is untouched: its questions, clock, scoring and the
+  five constants the Reddit server copies. Golden questions and the record
+  chase stay out of it.
+- Golden questions raise normal-round scores, so a best set before them is
+  easier to beat once. Nothing was reset or migrated.
+- A best that was passed in mid-round is saved even if the player then quits,
+  because it was already celebrated. A quit Block Blitz game is still not
+  sent to the Reddit leaderboard (`Platform.blitzScore` is for finished games).
+- A quit round pays no category stars.
+- No star line on the Block Blitz game-over card: it has no room in short
+  landscape. The home card shows the star and bumps once.
+- Sounds stay between 140 Hz and 2093 Hz and no louder than the old ones
+  (checked with an offline render). `Sound.hush()` calls off a record fanfare
+  that the finish tune or a quit would otherwise overlap.
+
+### Fixed along the way (older faults)
+
+- Block Blitz answers ran off the sheet at 320 px with a long answer, and a
+  long German word pushed the quiz's landscape answer grid past its area.
+  Both were `1fr` columns that could not shrink; they are `minmax(0,1fr)`
+  now, with one answer column in Block Blitz below 360 px.
+- A server-run Daily that was quit while its last reply was pending opened
+  the results screen over the home screen.
+
+### Not done yet
+
+- Nobody has listened to the new sounds on a phone; they were checked by
+  pitch, count and loudness only.
+- The edge glow is a full-screen translucent layer; its GPU cost on a low-end
+  phone is unmeasured.
+- Under reduced motion the floating chips (FAST, CLUTCH, x2) are invisible, as
+  the floating points already were.
+- Held back for a later pass: XP and levels (the judges split), a Block Blitz
+  fever mode and chain reactions, auto-advance, lifelines, a streak shield,
+  daily goals, a trophy shelf, a rematch round.
+- `npm test` now takes over ten minutes.
+
+## Android version with ads between rounds
+
+`android/` wraps the game in Capacitor 8 (target SDK 36) with
+`@capacitor-community/admob` 8.3. The game gained one hook,
+`Platform.adBreak(kind)`, called by `leaveFinished()` at every exit from a
+finished round (Play again, Home, Escape/back on results, the Block Blitz
+game-over buttons and keys); the game waits for it with the music paused.
+Platforms without it are unaffected.
+
+- **Pacing**, in `android/src/pacing.js`: first ad after round 3 ever, then
+  every second round, at least 150 s apart, persisted across restarts. A
+  zero timestamp was first read as "no ad yet" (caught by the tests); the
+  pacer now counts ads instead.
+- **Ad length** can't be set by the game: AdMob's ad unit settings decide the
+  skip delay (5 s default, up to 12 s with high-engagement ads, up to 30 s if
+  non-skippable video is allowed).
+- **Consent** through Google's UMP form before any ad request; a Privacy
+  options link appears in the language dialog where it is required
+  (`Platform.privacyOptions`).
+- **Test ids** everywhere until the owner's AdMob ids exist;
+  `scripts/release.mjs` refuses a release with test ids or without the
+  upload key, and was exercised with a throwaway key (8.2 MB signed bundle).
+- **Not verified on a device**: no phone or emulator in the build container.
+  The APK was inspected (manifest, target SDK, AdMob app id, bundled files)
+  and the game was driven in Chromium with a fake ad service.
+
+## Reddit version, server-scored daily, leaderboards
+
+The Reddit app lives in `reddit/` and is built from `index.html` by
+`reddit/scripts/sync-client.mjs`, so there is still one game. The game gained
+optional platform hooks (`window.BrainBlastPlatform`, documented above the
+`Platform` module); with none present nothing changes for the web or YouTube.
+
+- **Daily Challenge on the server.** The server picks the day's ten from a
+  secret (HMAC of a per-subreddit random key and the UTC date), hands out each
+  question only when it is shown, and scores each answer on its own clock with
+  the game's formula. The game shows its own points at once, then takes the
+  server's total. 600 ms of the elapsed time is forgiven for the round trip;
+  an answer more than 2 s past the 15 s limit is a time-out.
+- **Accepted risk.** The question bank, answers included, ships to the
+  browser (each player reads questions in their own language from it), so a
+  determined cheater can look answers up by id. Server timing limits that to
+  "fast lookups"; answers under 1.2 s and averages under 2 s are flagged in
+  the moderators' standings, along with accounts under 30 days old.
+- **One try a day, strictly.** A round that was started and then reloaded, or
+  opened on a second device, ends with what it scored. Resuming mid-round
+  would let a player re-roll the clock.
+- **Logged-out players** play everything, with the Daily Challenge run on the
+  device and unscored; the leaderboard asks them to log in.
+- **Board order** packs tie-breaks into the sorted-set score: month = points,
+  then days played, then less total answer time; day = points, then time.
+- **The Best chip opens the leaderboard** rather than a fifth top-bar button.
+  Measuring that showed a pre-existing bug: a five-digit best pushed the mute
+  button off phones 390 px wide and under. The chip now yields, and drops its
+  label below 400 px.
+- **Not verified yet** (needs `devvit playtest` on a real subreddit): whether
+  Reddit's content security policy allows the game's `data:` fonts, how the
+  scheduler's context names the subreddit, and the review-source settings
+  (`additionalSourceRoots`). Inline code was moved into files regardless.
+
 ## Laptops and monitors
 
 Reported from a monitor: category names broke inside words ("Knowledg-e",

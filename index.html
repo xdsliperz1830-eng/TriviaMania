@@ -398,10 +398,11 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   .cat-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
   /* Landscape has width to spare: question on the left, answers on the right,
      explanation across the bottom — so nothing has to scroll. */
-  .q-area{display:grid;grid-template-columns:38% 1fr;grid-template-areas:"card answers" "fb fb";
+  .q-area{display:grid;grid-template-columns:38% minmax(0,1fr);grid-template-areas:"card answers" "fb fb";
           gap:8px;align-content:start}
   .q-card{grid-area:card;position:relative;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
-  .answers{grid-area:answers;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;max-height:none;gap:8px;align-self:start}
+  .answers{grid-area:answers;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:min-content;max-height:none;gap:8px;align-self:start}
+  .ans .txt{overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
   .feedback{grid-area:fb;margin-top:0}
   .hud{gap:6px}
   .hud-stat{padding:5px 8px}
@@ -609,6 +610,11 @@ body{
 .timer.warn .num{color:var(--orange-ink)}
 .timer.danger .bar{stroke:var(--red)}
 .timer.danger .num{color:var(--red-2)}
+/* The bolt on the timer's corner: an answer now still earns the FAST tag (the
+   first 3 seconds). Absolutely placed, so it never moves the timer or the bar. */
+.timer-bolt{position:absolute;top:-20%;right:-13%;width:52%;height:52%;object-fit:contain;pointer-events:none;
+  opacity:0;transform:scale(.3) rotate(-25deg);transition:transform .22s cubic-bezier(.2,1.4,.4,1),opacity .18s ease}
+.timer.fast .timer-bolt{opacity:1;transform:none}
 
 /* ---------- question + answers ---------- */
 .q-card{background:var(--paper)}
@@ -682,7 +688,13 @@ body{
    gets its own row with nothing crowding it. */
 .home-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 0}
 .best-chip{margin:0;padding:6px 14px;font-size:.86rem}
-.top-btns{display:flex;gap:8px}
+.top-btns{display:flex;gap:8px;flex-shrink:0}
+/* The buttons keep their size and the chip gives way: on phones a five-digit
+   best used to push the last button off the screen. Below 400px the chip
+   drops its label (the trophy says it) and the number never wraps. */
+.best-chip{min-width:0;white-space:nowrap}
+#bestLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:399px){ #bestLabel{display:none} }
 .logo-wrap{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px 0 0}
 .brain{font-size:2.1rem}
 .logo{font-size:clamp(1.75rem,9vw,2.8rem);letter-spacing:.5px;white-space:nowrap}
@@ -791,6 +803,29 @@ body{
 .daily-play{width:100%;margin-top:14px}
 .daily-play:disabled{filter:grayscale(.6);opacity:.75;cursor:default}
 .daily-play:disabled .play-ico{display:none}
+/* Leaderboard (only on platforms that have one: Platform.leaderboard) */
+/* There the Best chip opens it: no extra button for a top bar that is already full on small phones. */
+.best-chip.lb{cursor:pointer}
+.best-chip.lb::after{content:"";width:.42em;height:.42em;margin-left:-2px;border:solid var(--ink);border-width:0 .17em .17em 0;transform:rotate(-45deg)}
+.best-chip.lb:active{transform:translateY(2px)}
+.best-chip.lb:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.lb-tabs{display:flex;gap:6px;margin-top:12px}
+.lb-tab{flex:1 1 0;min-width:0;min-height:40px;padding:6px 8px;border-radius:12px;cursor:pointer;
+  font-family:"Lilita One","Nunito",sans-serif;font-size:.95rem;line-height:1.1;color:var(--ink);
+  background:var(--paper);border:var(--edge);box-shadow:var(--bevel),var(--drop-sm);overflow-wrap:break-word;hyphens:auto}
+.lb-tab[aria-pressed="true"]{background:var(--gold);box-shadow:var(--bevel-gold),var(--drop-sm)}
+.lb-prize{margin:12px 0 0;padding:8px 12px;border-radius:12px;background:var(--gold);color:var(--ink);
+  font-weight:800;font-size:.9rem;line-height:1.3;border:var(--edge)}
+.lb-prize[hidden],.lb-me[hidden],#lbLogin[hidden]{display:none}
+.lb-list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.lb-row{display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:12px;background:var(--paper-2);
+  color:var(--ink);font-weight:800}
+.lb-row.me{background:var(--gold)}
+.lb-rank{flex:0 0 2.2em;font-family:"Lilita One","Nunito",sans-serif}
+.lb-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-score{flex:0 0 auto;font-family:"Lilita One","Nunito",sans-serif}
+.lb-me{margin:10px 0 0;font-weight:800;text-align:center}
+#lbModal .info-status:empty{display:none}
 .mode-tab span{white-space:nowrap}
 @media (max-width:359px){
   /* narrow phones: the tab labels stay on one line, so the icons step aside */
@@ -871,7 +906,10 @@ body{
 .bk-timer-fill.warn{background:var(--gold-2)}
 .bk-timer-fill.danger{background:var(--red)}
 .bk-sheet .q-text{font-size:1.05rem;margin:0 0 10px}
-.bk-answers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bk-answers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.bk-answers .ans .txt{overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+/* The narrowest phones: one column, so a long answer never runs off the sheet. */
+@media (max-width:359px){ .bk-answers{grid-template-columns:minmax(0,1fr)} .bk-answers .ans{min-height:44px;padding:7px 11px} }
 .bk-answers .ans{padding:10px 11px;font-size:.9rem;gap:9px;min-height:52px}
 .bk-answers .ans .key{width:24px;height:24px;font-size:.8rem}
 .bk-fb{min-height:1.2em;margin:8px 0 0;font-weight:900;font-size:.86rem;text-align:center;color:var(--ink)}
@@ -1001,11 +1039,15 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
    ============================================================ */
 .fx-banner{position:fixed;left:50%;top:38%;z-index:45;pointer-events:none;opacity:0;
   display:flex;align-items:center;gap:.3em;padding:.25em .7em .25em .45em;border-radius:999px;
-  font-family:"Lilita One","Nunito",sans-serif;font-size:2rem;letter-spacing:.5px;white-space:nowrap;
+  font-family:"Lilita One","Nunito",sans-serif;font-size:min(2rem,8.3vw);letter-spacing:.5px;white-space:nowrap;
+  max-width:94vw;
   color:#fff;background:linear-gradient(180deg,#FF6B85,var(--red));border:3px solid var(--ink);
   box-shadow:inset 0 3px 0 rgba(255,255,255,.4),inset 0 -5px 0 rgba(120,0,30,.3),0 5px 0 var(--ink);
   text-shadow:0 2px 0 rgba(4,3,53,.5);transform:translate(-50%,-50%)}
-.fx-banner .ico{width:1.3em;height:1.3em;vertical-align:0}
+.fx-banner .ico{width:1.3em;height:1.3em;vertical-align:0;flex:0 0 auto}
+/* The text is sized to fit a 320 px phone in every language (the font shrinks
+   with the screen below 386 px); the ellipsis is only a backstop. */
+.fx-banner span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .fx-flash{position:fixed;inset:0;z-index:44;pointer-events:none;opacity:0}
 /* Edge glows are radial gradients, not blurred box-shadows: a full-screen blur
    was costly to rasterise, a gradient is cheap. */
@@ -1016,11 +1058,68 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
   background:radial-gradient(ellipse 80% 75% at 50% 50%,rgba(246,54,91,0) 62%,rgba(246,54,91,.5) 100%);transition:opacity .25s ease}
 #quiz.urgent::after{opacity:1;animation:urgentGlow .5s ease-in-out infinite alternate}
 @keyframes urgentGlow{from{opacity:.45}to{opacity:1}}
+/* Heat: a gold glow at the screen edges that steps up with the streak (3, 5, 7
+   and 10 in a row). Levels 1 to 3 are fixed opacities, so nothing animates for
+   minutes on end; only the top level pulses, and only its opacity. */
+#quiz::before,#blocks::before{content:"";position:fixed;inset:0;z-index:42;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse 82% 78% at 50% 50%,rgba(254,196,28,0) 64%,rgba(254,196,28,.6) 100%);transition:opacity .35s ease}
+#quiz[data-heat="1"]::before,#blocks[data-heat="1"]::before{opacity:.35}
+#quiz[data-heat="2"]::before,#blocks[data-heat="2"]::before{opacity:.6}
+#quiz[data-heat="3"]::before,#blocks[data-heat="3"]::before{opacity:.85}
+#quiz[data-heat="4"]::before,#blocks[data-heat="4"]::before{opacity:1;animation:heatPulse .7s ease-in-out infinite alternate;
+  background:radial-gradient(ellipse 80% 76% at 50% 50%,rgba(255,122,26,0) 60%,rgba(255,122,26,.7) 100%)}
+@keyframes heatPulse{from{opacity:.55}to{opacity:1}}
+/* the flame in the streak box grows with the heat: up and to the left, away from the number */
+#streakBox .ico,#bkStreakBox .ico{transform-origin:90% 62%;transition:transform .3s cubic-bezier(.2,1.4,.4,1)}
+#quiz[data-heat="1"] #streakBox .ico,#blocks[data-heat="1"] #bkStreakBox .ico{transform:scale(1.1)}
+#quiz[data-heat="2"] #streakBox .ico,#blocks[data-heat="2"] #bkStreakBox .ico{transform:scale(1.2)}
+#quiz[data-heat="3"] #streakBox .ico,#blocks[data-heat="3"] #bkStreakBox .ico{transform:scale(1.3)}
+#quiz[data-heat="4"] #streakBox .ico,#blocks[data-heat="4"] #bkStreakBox .ico{transform:scale(1.42)}
 .float-pts{display:flex;flex-direction:column;align-items:center;line-height:1}
-.float-pts .fast-tag{margin-top:2px;font-size:.62em;letter-spacing:1px;color:#fff;background:var(--red);
-  border:2px solid var(--ink);border-radius:999px;padding:1px 7px 0;text-shadow:none}
+/* Chips under the floating points (UI.floatPoints shows at most two, one per
+   line, so a second chip makes the float taller and never wider). */
+.float-pts .float-tag{margin-top:2px;font-size:.62em;letter-spacing:1px;color:#fff;background:var(--red);
+  border:2px solid var(--ink);border-radius:999px;padding:1px 7px 0;text-shadow:none;white-space:nowrap;
+  max-width:calc(100vw - 12px);overflow:hidden;text-overflow:ellipsis}
+.float-pts .float-tag[data-kind="x2"]{background:var(--ink);color:var(--gold);border-color:var(--gold)}
+.float-pts .float-tag[data-kind="clutch"]{background:var(--gold);color:var(--ink)}
+.float-pts .float-tag[data-kind="best"]{background:linear-gradient(180deg,#FFD84A 0%,var(--gold) 45%,var(--gold-2) 100%);color:var(--ink)}
+.float-pts .float-tag[data-kind="mult"]{background:var(--orange);color:var(--ink)}
+/* Golden questions (double points, quiz rounds only). Gold ticks on the
+   progress bar mark them from the start of the round: built once a round and
+   never moved. The ink sides keep a tick visible once the gold fill has run
+   under it, and min() keeps the last one clear of the bar's rounded end. */
+.progress{position:relative}
+.gold-tick{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;pointer-events:none;
+  background:linear-gradient(180deg,#FFF3B8 0%,#FFF3B8 34%,var(--gold) 34%,var(--gold-2) 100%);box-shadow:0 0 0 2px var(--ink)}
+/* The question itself: a gold badge reading "<Category> x2" and a gold frame
+   inside the card's border, both still, so they also tell a player with
+   reduced motion. The sheen crosses the card once, on a transform. */
+#quiz.golden .cat-badge{background:var(--gold);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(196,106,0,.3)}
+#quiz.golden .q-card{box-shadow:inset 0 0 0 3px var(--gold),var(--bevel),var(--drop)}
+#quiz.golden .q-card::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,rgba(254,196,28,0),rgba(254,196,28,.5) 35%,rgba(255,255,255,.9) 50%,rgba(254,196,28,.5) 65%,rgba(254,196,28,0));
+  transform:translateX(-130%) skewX(-18deg);animation:goldSheen .6s ease-out .12s 1 both}
+@keyframes goldSheen{
+  0%{transform:translateX(-130%) skewX(-18deg);opacity:0}
+  15%,85%{opacity:1}
+  100%{transform:translateX(290%) skewX(-18deg);opacity:0}
+}
+/* the banner for a golden question answered right is gold, not red */
+.fx-banner[data-kind="gold"]{color:var(--ink);background:linear-gradient(180deg,#FFD84A 0%,var(--gold) 45%,var(--gold-2) 100%);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.55),inset 0 -5px 0 rgba(196,106,0,.3),0 5px 0 var(--ink);
+  text-shadow:0 1px 0 rgba(255,255,255,.5)}
+/* Race your best: once the score has passed the best score the round started
+   with, its box turns gold and stays gold to the end of the round (the Best
+   box in Block Blitz). A still colour, so reduced motion keeps it. */
+#scoreBox.record,#bkBestBox.record{background:var(--gold);border-color:var(--ink);box-shadow:var(--bevel-gold),var(--drop-sm)}
+#scoreBox.record #scoreVal{color:var(--ink)}
+/* the recap row of a golden question answered right */
+.rev-row.gold .dot{background:var(--gold);color:var(--ink)}
+.rev-row .x2{flex:0 0 auto;padding:1px 7px;border-radius:999px;font-size:.7rem;font-weight:900;
+  background:var(--gold);color:var(--ink);border:2px solid var(--ink)}
 @media (prefers-reduced-motion:reduce){
-  .fx-banner,.fx-flash,#quiz::after{display:none}
+  .fx-banner,.fx-flash,#quiz::after,#quiz::before,#blocks::before,#quiz.golden .q-card::after{display:none}
 }
 
 /* Translated labels run longer than "Score" and "Streak": less padding and
@@ -1058,6 +1157,33 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
    "Knowledg-e" and "Technolog-y" in the four-column desktop grid. */
 .cat .nm{-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word}
 .cat.long-name .nm{font-size:.82em;letter-spacing:-.3px}
+
+/* ---- category stars ----
+   Three pips laid over the lower edge of a category card's icon, so no card
+   changes size. Each pip is a dark star with a smaller star inside it: white
+   until that star is earned, then gold. Shapes only, and nothing moves. */
+.cat .emoji{position:relative}
+.cat .stars{position:absolute;left:50%;bottom:-6px;display:flex;transform:translateX(-50%);pointer-events:none}
+.cat .stars i,.cat .stars i::after,.res-goal.won::before{
+  clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.cat .stars i{position:relative;flex:0 0 auto;width:12px;height:12px;background:var(--ink)}
+.cat .stars i::after{content:"";position:absolute;inset:0;background:#fff;transform:scale(.6);transform-origin:50% 52%}
+.cat[data-stars="1"] .stars i:nth-child(-n+1)::after,
+.cat[data-stars="2"] .stars i:nth-child(-n+2)::after,
+.cat[data-stars="3"] .stars i::after{background:var(--gold)}
+/* The selected card is gold itself: there an earned star is solid ink and an unearned one is hollow. */
+.cat.selected .stars i::after{background:var(--gold)}
+.cat.selected[data-stars="1"] .stars i:nth-child(-n+1)::after,
+.cat.selected[data-stars="2"] .stars i:nth-child(-n+2)::after,
+.cat.selected[data-stars="3"] .stars i::after{background:var(--ink)}
+/* The results screen's goal line: one line, written before the screen opens; with nothing to say it takes no room. */
+.res-goal{margin:10px 0 0;height:1.12rem;line-height:1.12rem;font-size:.86rem;font-weight:900;color:var(--ink-soft);
+  display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.res-goal:empty{display:none}
+.res-goal.won{color:var(--ink)}
+.res-goal.won::before{content:"";flex:0 0 auto;width:1.05em;height:1.05em;background:var(--gold-2)}
+/* A long line (a long category name, in a wordier language) on a narrow phone: smaller type, same height. */
+@media (max-width:359px){ .res-goal.long{font-size:.74rem} }
 
 /* Laptops and monitors: a wider column. At 620px the four category cards
    were 148px wide, too narrow for "General Knowledge" or "Technology". The
@@ -1106,12 +1232,18 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
 .lang-opt[aria-pressed="true"]{background:var(--gold);box-shadow:var(--bevel-gold),var(--drop-sm)}
 .lang-opt:disabled{opacity:.6;cursor:default}
 #langModal .info-status:empty{display:none}
+/* Only where ad consent applies (Platform.privacyOptions, the Android app in the EU and UK). */
+.privacy-link{display:block;margin:14px auto 0;padding:8px 12px;background:none;border:0;cursor:pointer;
+  font:inherit;font-weight:800;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.privacy-link[hidden]{display:none}
 
 /* The answer list scrolls, and a scroll area clips whatever pokes past its
    edges: the wrong answer's shake (up to 8px) and the correct answer's pop
    (about 7px) lost their outlines at the sides. 10px of padding, cancelled by
-   a negative margin so nothing moves, gives them room. */
-.q-area{padding-left:10px;padding-right:10px;margin-left:-10px;margin-right:-10px}
+   a negative margin so nothing moves, gives them room. The area only ever
+   scrolls up and down: without overflow-x, the pop still counted as sideways
+   overflow and flashed a horizontal scrollbar under the explanation. */
+.q-area{padding-left:10px;padding-right:10px;margin-left:-10px;margin-right:-10px;overflow-x:hidden}
 </style>
 </head>
 <body>
@@ -1197,14 +1329,31 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
         <div class="info-head"><div><h2 class="info-title" id="langTitle" data-i18n="language">Language</h2></div></div>
         <div class="lang-list" id="langList"><!-- built by JS --></div>
         <p class="info-status" id="langStatus" role="status"></p>
+        <button class="privacy-link" id="privacyBtn" hidden data-i18n="privacyOpts">Privacy options</button>
+      </div>
+    </div>
+    <div class="daily-modal" id="lbModal" role="dialog" aria-modal="true" aria-labelledby="lbTitle" hidden>
+      <div class="card info-card daily-card">
+        <button class="icon-btn daily-close" id="lbClose" aria-label="Close" title="Close" data-i18n-attr="aria-label=close,title=close"><img class="ico" src="assets/icons/cross.png" alt="" draggable="false"></button>
+        <div class="info-head"><img class="ico info-ico" src="assets/icons/trophy.png" alt="" draggable="false"><div><h2 class="info-title" id="lbTitle" data-i18n="lbTitle">Leaderboard</h2></div></div>
+        <div class="lb-tabs" role="group" aria-labelledby="lbTitle">
+          <button class="lb-tab" data-board="day" aria-pressed="true" data-i18n="today">Today</button>
+          <button class="lb-tab" data-board="month" aria-pressed="false" data-i18n="lbMonth">This month</button>
+          <button class="lb-tab" data-board="blitz" aria-pressed="false">Block Blitz</button>
+        </div>
+        <p class="lb-prize" id="lbPrize" hidden></p>
+        <ol class="lb-list" id="lbList"></ol>
+        <p class="lb-me" id="lbMe" hidden></p>
+        <p class="info-status" id="lbStatus" role="status"></p>
+        <button class="btn btn-primary daily-play" id="lbLogin" hidden><span data-i18n="lbLoginBtn">LOG IN</span></button>
       </div>
     </div>
   </section>
 
   <!-- ============================ QUIZ ============================ -->
-  <section id="quiz" class="screen" aria-label="Quiz" data-i18n-attr="aria-label=tabQuiz">
+  <section id="quiz" class="screen" data-heat="0" aria-label="Quiz" data-i18n-attr="aria-label=tabQuiz">
     <div class="hud">
-      <div class="hud-stat"><span class="lab" data-i18n="score">Score</span><span class="val" id="scoreVal">0</span></div>
+      <div class="hud-stat" id="scoreBox"><span class="lab" data-i18n="score">Score</span><span class="val" id="scoreVal">0</span></div>
       <div class="hud-stat"><span class="lab" data-i18n="question">Question</span><span class="val" id="qNum">1/10</span></div>
       <div class="hud-stat" id="streakBox"><span class="lab" data-i18n="streak">Streak</span><span class="val"><img class="ico" src="assets/icons/fire.png" alt="" draggable="false"><span id="streakVal">0</span></span></div>
       <button id="muteBtn2" class="icon-btn" aria-label="Mute or unmute sound" title="Sound on/off" data-i18n-attr="aria-label=soundAria,title=soundTitle"><img class="ico" src="assets/icons/sound-on.png" alt="" draggable="false"></button>
@@ -1212,7 +1361,7 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
     </div>
 
     <div class="progress-row">
-      <div class="progress"><div class="fill" id="progFill"></div></div>
+      <div class="progress" id="progBar"><div class="fill" id="progFill"></div></div>
       <div class="timer" id="timerEl">
         <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true">
           <circle class="track" cx="27" cy="27" r="23" fill="none" stroke-width="5"></circle>
@@ -1220,6 +1369,7 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
                   stroke-dasharray="144.51" stroke-dashoffset="0"></circle>
         </svg>
         <div class="num" id="timerNum" role="timer" aria-live="off">15</div>
+        <img class="timer-bolt" src="assets/icons/logo-bolt.png" alt="" draggable="false">
       </div>
     </div>
 
@@ -1251,6 +1401,7 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
         <h2 class="res-title" id="resTitle">Quiz Complete!</h2>
         <p class="res-msg" id="resMsg">Nice work.</p>
         <div><span class="res-score" id="resScore">0</span><span class="res-score-lab" data-i18n="totalPoints">Total Points</span></div>
+        <p class="res-goal" id="resGoal" role="status"></p>
         <p class="res-daily" id="resDaily" hidden></p>
         <div class="res-new-best" id="resNewBest"><img class="ico" src="assets/icons/trophy.png" alt="" draggable="false"> <span data-i18n="newBest">NEW BEST SCORE!</span></div>
       </div>
@@ -1274,10 +1425,10 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
   </section>
 
   <!-- ========================= BLOCK BLITZ ========================= -->
-  <section id="blocks" class="screen" aria-label="Block Blitz">
+  <section id="blocks" class="screen" data-heat="0" aria-label="Block Blitz">
     <div class="hud">
       <div class="hud-stat"><span class="lab" data-i18n="score">Score</span><span class="val" id="bkScore">0</span></div>
-      <div class="hud-stat"><span class="lab" data-i18n="bestShort">Best</span><span class="val" id="bkBest">0</span></div>
+      <div class="hud-stat" id="bkBestBox"><span class="lab" data-i18n="bestShort">Best</span><span class="val" id="bkBest">0</span></div>
       <div class="hud-stat" id="bkStreakBox"><span class="lab" data-i18n="streak">Streak</span><span class="val"><img class="ico" src="assets/icons/fire.png" alt="" draggable="false"><span id="bkStreak">0</span></span></div>
       <button id="bkQuit" class="icon-btn" aria-label="Quit to home" title="Quit" data-i18n-attr="aria-label=quitAria,title=quit"><img class="ico" src="assets/icons/cross.png" alt="" draggable="false"></button>
     </div>
@@ -3231,8 +3382,26 @@ const QUESTIONS = [
      ytgame.system.isAudioEnabled() / onAudioEnabledChange(fn)
      ytgame.engagement.sendScore({ value }) — note the object argument
      ytgame.health.logError() / logWarning()
+
+   Another host can replace this object by defining window.BrainBlastPlatform
+   before this script runs (the Reddit version does). It must offer the same
+   methods; these are optional, and only used when present:
+     dailyDate()            today's Daily Challenge key ("YYYY-MM-DD"), when the
+                            day should turn over for everyone at once
+     daily.start(key)       -> { played: {score, correct} } or { count, item }
+     daily.next(key, i)     -> item i: { id, order }
+     daily.answer(key, i, pick) -> { total, ... }   pick = index into q.a, -1 = time up
+     leaderboard(board)     -> { rows: [{rank, name, score, me}], me, prize, loggedIn }
+     login()                ask the player to log in
+     blitzScore(score)      a finished Block Blitz game
+     privacyOptions()       let the player review their ad consent (a link in
+                            the language dialog appears while this is defined)
+     adBreak(kind)          -> Promise; the player is leaving a finished round
+                            ("quiz", "daily" or "blocks"). The platform may show
+                            an ad here and resolves when it is gone; the game
+                            waits, with the music paused, then carries on.
    ================================================================ */
-const Platform = (() => {
+const Platform = (typeof window !== "undefined" && window.BrainBlastPlatform) || (() => {
   const sdk = (typeof window !== "undefined" && window.ytgame) || null;
   const inPlayables = !!(sdk && sdk.IN_PLAYABLES_ENV);
 
@@ -3320,8 +3489,21 @@ const Platform = (() => {
 /* ================================================================
    3. AUDIO — Web Audio API, created lazily on first user gesture
    ================================================================ */
+/** Heat follows the streak: 0 below 3 in a row, then 1 at 3, 2 at 5, 3 at 7, 4 at 10. */
+function heatOf(streak) {
+  return streak >= 10 ? 4 : streak >= 7 ? 3 : streak >= 5 ? 2 : streak >= 3 ? 1 : 0;
+}
+
 const Sound = (() => {
   let ctx = null, master = null, muted = false, platformAudio = true;
+  const CORRECT_BASE = [523.25, 659.25, 783.99, 1046.5];     // C5 E5 G5 C6
+  const CORRECT_SCALE = [0, 2, 4, 5, 7, 9, 11, 12];          // semitones up, per answer in a row
+  const TICK_HZ = [0, 1319, 1175, 1047, 988, 880];           // by whole seconds left: A5 at 5 s up to E6 at 1 s
+  const BLAST_SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];   // semitones over A4, a pentatonic run: one note a block
+  const BLAST_GAP = 0.03;                                    // seconds between those notes; much closer and they blur into one
+  const RECORD_AT = 0.6;                                     // seconds the new-best fanfare waits: the answer sound, shimmer included, is over by then
+  let fanfare = [];                                         // the record fanfare's notes, booked ahead, so they can be called off
+  let rumbling = null;                                       // the gain of a rumble still sounding, so it can be cut short
 
   /** Silent if the player muted us, or if YouTube has muted the Playable. */
   function silent() { return muted || !platformAudio; }
@@ -3354,11 +3536,12 @@ const Sound = (() => {
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(gain); gain.connect(master);
     osc.start(t); osc.stop(t + dur + 0.03);
+    return osc;
   }
 
-  function sweep(from, to, dur, type, vol) {
+  function sweep(from, to, dur, type, vol, start) {
     if (!ctx || silent()) return;
-    const t = ctx.currentTime;
+    const t = ctx.currentTime + (start || 0);
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = type || "sawtooth";
@@ -3388,15 +3571,123 @@ const Sound = (() => {
       applyGain();
     },
     click()   { tone(520, 0, 0.07, "triangle", 0.18); },
+    /** A golden question arrives: a quick run up a D chord (A5 to A6) that
+        rings on as a soft bell. A different chord from the answer arpeggio,
+        so the two are never mistaken, and it starts just after the Next
+        button's click. Nothing over A6. */
+    golden() {
+      const at = 0.07;
+      [880, 1174.66, 1479.98, 1760].forEach((f, i) => tone(f, at + i * 0.05, 0.16, "triangle", 0.17));
+      tone(1760, at + 0.2, 0.5, "sine", 0.12);
+      tone(1760 * 1.004, at + 0.2, 0.5, "sine", 0.05);       // a few Hz sharp: the two beat, like a struck bell
+    },
+    /** The arpeggio climbs a major scale, one step per answer in a row, and
+        stops one octave up: past that it would turn shrill on a phone speaker.
+        From five in a row a quiet shimmer rings on the top note. */
     correct(streak) {
-      const base = [523.25, 659.25, 783.99, 1046.5];
-      const lift = Math.min(4, Math.max(0, (streak || 1) - 1)) * 0.03;
-      base.forEach((f, i) => tone(f * (1 + lift), i * 0.075, 0.28, "triangle", 0.26));
+      const n = Math.max(1, streak || 1);
+      const semis = CORRECT_SCALE[Math.min(CORRECT_SCALE.length - 1, n - 1)];
+      const ratio = Math.pow(2, semis / 12);
+      const gap = 0.075 - 0.005 * heatOf(n);          // a touch quicker as the heat rises
+      // Higher notes carry further and the quicker ones overlap more, so they
+      // are eased off: the loudest moment stays where the plain arpeggio's is.
+      const vol = 0.26 * (1 - 0.25 * semis / 12);
+      CORRECT_BASE.forEach((f, i) => tone(f * ratio, i * gap, 0.28, "triangle", vol));
+      if (n >= 5) {
+        const top = CORRECT_BASE[3] * ratio;
+        tone(top * 0.996, 3 * gap, 0.42, "sine", 0.045);     // a few Hz flat of the top note: the two beat
+        tone(top, 4 * gap + 0.05, 0.2, "sine", 0.1);
+        tone(top, 4 * gap + 0.14, 0.2, "sine", 0.055);
+      }
+    },
+    /** A falling power-down after the buzzer, when a streak of three or more breaks. */
+    streakLost() {
+      const at = 0.34;
+      [659.25, 523.25, 392, 293.66].forEach((f, i) => tone(f, at + i * 0.08, 0.18, "triangle", 0.15));
+      sweep(520, 150, 0.42, "sine", 0.1, at);
     },
     wrong()   { sweep(320, 90, 0.42, "sawtooth", 0.2); tone(148, 0, 0.3, "square", 0.12); },
     timeout() { tone(392, 0, 0.18, "square", 0.16); tone(294, 0.16, 0.34, "square", 0.16); },
-    tick()    { tone(880, 0, 0.07, "square", 0.12); },
+    /** The countdown tick. Given the whole seconds left it climbs a step a
+        second over the last five; with no argument it is the plain A5. The
+        higher steps are eased off a little, since they carry further. */
+    tick(left) {
+      const f = TICK_HZ[left] || 880;
+      tone(f, 0, 0.07, "square", 0.12 * Math.sqrt(880 / f));
+    },
+    /** A quick upward zip for a right answer in the last three seconds. It
+        sits under the answer arpeggio, which starts at the same moment. */
+    clutch() {
+      sweep(330, 1760, 0.16, "square", 0.07);
+      sweep(660, 2093, 0.13, "triangle", 0.12, 0.09);
+    },
+    /** A new best score, in mid-round: three quick G5s and a leap up to a
+        ringing C chord (C6, E6, G6), the shape of a fanfare. It starts `at`
+        seconds from now, 0.6 s unless told otherwise: once the answer sound
+        that set it off has finished (Block Blitz says when its blast has). */
+    record(at) {
+      const t0 = at == null ? RECORD_AT : at;
+      fanfare = [0, 0.09, 0.18].map((d) => tone(783.99, t0 + d, 0.1, "triangle", 0.2)).concat([
+        tone(1046.5, t0 + 0.27, 0.7, "triangle", 0.14),
+        tone(1318.51, t0 + 0.27, 0.7, "triangle", 0.07),
+        tone(1567.98, t0 + 0.27, 0.7, "sine", 0.05)
+      ]).filter(Boolean);
+    },
+    /** A Block Blitz blast: one short note per block, climbing from A4, so a
+        bigger group runs higher and for longer. Twelve notes at most (the top
+        one is B6, under the answer sound's ceiling). A group of eight or more
+        also lands on a thump. Nothing here, or in the two sounds below, goes
+        under 140 Hz: a phone speaker plays nothing lower. */
+    blast(n) {
+      const notes = Math.min(Math.max(1, Math.floor(n) || 1), BLAST_SCALE.length);
+      for (let i = 0; i < notes; i++) {
+        tone(440 * Math.pow(2, BLAST_SCALE[i] / 12), i * BLAST_GAP, 0.08, "square", 0.12 - 0.003 * i);
+      }
+      if (n >= 8) sweep(330, 140, 0.24, "triangle", 0.16);
+    },
+    /** A soft thud as the blocks above a blast land. They take about 0.14 s to fall. */
+    land() { sweep(233, 140, 0.11, "triangle", 0.16, 0.14); },
+    /** After a wrong answer in Block Blitz: a rumble that swells and climbs
+        while the right answer is shown, and stops as the penalty row pushes
+        in 1.9 s after the answer. It starts once the buzzer has had its say.
+        Two sawtooths a few Hz apart, so they beat faster as they rise. */
+    rumble() {
+      if (!ctx || silent()) return;
+      const t = ctx.currentTime + 0.55, dur = 1.3;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.05, t + dur - 0.08);
+      gain.gain.linearRampToValueAtTime(0, t + dur);
+      gain.connect(master);
+      [[140, 220], [147, 247]].forEach(([from, to]) => {
+        const osc = ctx.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(from, t);
+        osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+        osc.connect(gain);
+        osc.start(t); osc.stop(t + dur + 0.03);
+      });
+      rumbling = gain;
+    },
+    /** Call off what was booked ahead: the record fanfare (the round ended or
+        the player left before it played) and the rumble (its row never came). */
+    hush() {
+      if (!ctx) return;
+      fanfare.forEach((o) => { try { o.stop(ctx.currentTime); } catch (e) {} });
+      fanfare = [];
+      if (!rumbling) return;
+      rumbling.gain.cancelScheduledValues(ctx.currentTime);
+      rumbling.gain.setValueAtTime(0, ctx.currentTime);
+      rumbling = null;
+    },
     start()   { [392, 523.25, 659.25].forEach((f, i) => tone(f, i * 0.08, 0.24, "triangle", 0.22)); },
+    /** A category star earned: two bright notes, B5 then E6, `at` seconds from
+        now (after the finish tune). No louder than that tune. */
+    star(at) {
+      const t0 = at || 0;
+      tone(987.77, t0, 0.1, "triangle", 0.2);
+      tone(1318.51, t0 + 0.08, 0.3, "triangle", 0.2);
+    },
     finish(good) {
       const notes = good ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [440, 392, 349.23, 293.66];
       notes.forEach((f, i) => tone(f, i * 0.13, 0.45, "triangle", 0.24));
@@ -3466,6 +3757,7 @@ const Music = (() => {
   let wanted = false;     // started by a gesture; pause/resume keeps this
   let mode = "home";      // "home" | "quiz"
   let nextTime = 0, step = 0, pass = 0;
+  let heat = 0;           // 0-4, from the player's streak; only heard during a round
 
   function setup(g) {
     if (bus) return;
@@ -3547,6 +3839,7 @@ const Music = (() => {
   /** Book everything that sounds on one sixteenth of the loop. */
   function playStep(ctx, s, t) {
     const b = Math.floor(s / 16), pos = s % 16, bar = BARS[b];
+    const hot = mode === "quiz" ? heat : 0;
 
     // Bass: an octave bounce on the eighths.
     if (pos % 2 === 0) {
@@ -3558,9 +3851,13 @@ const Music = (() => {
     if (pos % 4 === 2) bar.chord.forEach((n) => note(ctx, "triangle", hz(n), t, STEP * 1.2, 0.045));
 
     // The hook on even passes, a soft arpeggio on odd ones.
-    if (pass % 2 === 0) {
+    // At full heat the hook plays on every pass, doubled an octave up.
+    if (pass % 2 === 0 || hot >= 4) {
       const h = HOOK_AT[b][pos];
-      if (h) note(ctx, "triangle", hz(h[0]), t, STEP * h[1] * 0.95, 0.09, 0, true);
+      if (h) {
+        note(ctx, "triangle", hz(h[0]), t, STEP * h[1] * 0.95, 0.09, 0, true);
+        if (hot >= 4 && h[0] + 12 <= 96) note(ctx, "sine", hz(h[0] + 12), t, STEP * h[1] * 0.95, 0.04, 0, true);
+      }
     } else if (pos % 2 === 0) {
       note(ctx, "sine", hz(bar.chord[(pos / 2) % 3] + 12), t, STEP * 1.5, 0.05);
     }
@@ -3570,6 +3867,11 @@ const Music = (() => {
       if (pos === 0 || pos === 8 || pos === 10) kick(ctx, t);
       if (pos === 4 || pos === 12) hit(ctx, t, 0.12, 0.14, "bandpass", 1800);
       if (pos % 2 === 0) hit(ctx, t, 0.03, 0.07, "highpass", 7000);
+      // Heat adds a layer per level: sixteenth hats, a kick on every beat,
+      // then a driving bass octave. (The tempo follows it too, in tick().)
+      if (hot >= 1 && pos % 2 === 1) hit(ctx, t, 0.02, 0.04, "highpass", 9000);
+      if (hot >= 2 && (pos === 4 || pos === 12)) kick(ctx, t);
+      if (hot >= 3 && pos % 4 === 0) note(ctx, "sawtooth", hz(bar.root + 24), t, STEP * 0.9, 0.03, 1400);
     }
   }
 
@@ -3583,7 +3885,9 @@ const Music = (() => {
     while (nextTime < ctx.currentTime + SCHEDULE_AHEAD) {
       // Muted or switched off: keep the clock moving but book nothing.
       if (enabled && Sound.isAudible()) playStep(ctx, step, nextTime);
-      nextTime += STEP;
+      // Heat quickens the pulse: only this gap between steps changes, so it
+      // applies from the next sixteenth. Note lengths stay on the constant STEP.
+      nextTime += mode === "quiz" && heat ? 60 / (BPM + 3 * heat) / 4 : STEP;
       step = (step + 1) % LOOP_STEPS;
       if (step === 0) pass++;
     }
@@ -3618,7 +3922,12 @@ const Music = (() => {
       if (bus && g) bus.gain.setTargetAtTime(enabled ? LEVEL : 0, g.ctx.currentTime, 0.05);
     },
     /** "home" plays without drums; "quiz" brings the kit in. Applies from the next sixteenth. */
-    setMode(m) { mode = m === "quiz" ? "quiz" : "home"; }
+    setMode(m) { mode = m === "quiz" ? "quiz" : "home"; },
+    /** The one intensity control: 0 is the base groove, 4 the full mix. Heard
+        only in "quiz" mode; each level adds a layer and 3 BPM. Set through
+        UI.setHeat, which keeps the screen glow in step. */
+    setHeat(n) { heat = Math.max(0, Math.min(4, Math.round(Number(n)) || 0)); },
+    getHeat: () => heat
   };
 })();
 
@@ -3682,8 +3991,13 @@ const STR_EN = {
   correct: "Correct!", timeUp: "Time's up!", notQuite: "Not quite",
   inARow: "{n} in a row!", pts: "+{n} pts",
   hintFast: "Faster answers earn more bonus points",
-  next: "NEXT QUESTION →", seeResults: "SEE RESULTS →", fast: "FAST!",
-  ptsBase: "100 base", ptsSpeed: "{n} speed", ptsStreak: "{n} streak",
+  next: "NEXT QUESTION →", seeResults: "SEE RESULTS →", fast: "FAST!", clutch: "CLUTCH!",
+  ptsBase: "100 base", ptsSpeed: "{n} speed", ptsStreak: "{n} streak", ptsGolden: "x2 golden",
+  goldenHit: "Golden! x2", goldenAria: "Golden question: double points",
+  toBest: "{n} TO BEST",
+  starsGot: "{cat}: {n} stars!", starsGot_1: "{cat}: first star!",
+  starGoal: "{cat}: {n} more for a star", starGoal_1: "{cat}: 1 more for a star",
+  starsAria: "{n} of 3 stars", nearBest: "Only {n} pts from your best!",
   answerIs: "The answer is {a}.",
   combo3: "On fire!", combo5: "Blazing!", combo7: "Unstoppable!", combo10: "Legendary!",
   tier100: "Flawless Blast!", tier100m: "A perfect round. You did not miss a single question.",
@@ -3705,7 +4019,14 @@ const STR_EN = {
   worth: "Blast {n} · +{p}", bombEarned: "Bomb earned!", itIs: "It's {a}.",
   megaBlast: "Mega blast!", hugeBlast: "Huge blast!", cleared: "Board cleared! +{n}",
   bkOver: "The blocks reached the top!", blocksLab: "Blocks",
-  blockAria: "{name} block, column {c}, row {r}"
+  blockAria: "{name} block, column {c}, row {r}",
+  lbTitle: "Leaderboard", lbMonth: "This month",
+  lbEmpty: "No scores yet. Be the first!",
+  lbFail: "Couldn't load the leaderboard. Try again.",
+  lbMe: "You: #{r} · {s} pts", lbUnranked: "You're not on this board yet.",
+  lbLogin: "Log in to Reddit to save your scores and join the leaderboard.", lbLoginBtn: "LOG IN",
+  netFail: "Couldn't reach the server. Check your connection and try again.",
+  privacyOpts: "Privacy options"
 };
 
 const I18n = (() => {
@@ -3809,6 +4130,15 @@ const MAX_SPEED_BONUS = 50;
 const STREAK_STEP = 10;
 const MAX_STREAK_BONUS = 50;
 const RING_LEN = 2 * Math.PI * 23;
+// Two tags on the floating points, both for show and worth no points: FAST for
+// an answer in the first seconds of a question, CLUTCH for one in the last.
+const FAST_SECS = 3;
+const CLUTCH_SECS = 3;
+// The chips UI.floatPoints can show, in the order they win one of its two places.
+const FLOAT_TAG_KINDS = ["x2", "clutch", "fast", "best", "mult"];
+// Race your best: with the best score this close or closer, a right answer's
+// floating points say how many points are still to go. For show only.
+const CHASE_RANGE = 300;
 
 const state = {
   category: "mixed",
@@ -3827,7 +4157,10 @@ const state = {
   scoreRafId: null,
   endsAt: 0,
   lastTickSecond: null,
-  results: []
+  results: [],
+  golden: new Set(),      // indices of this round's golden questions (double points); always empty in a Daily Challenge
+  bestAtStart: 0,         // the best score this round is racing (its length's best when it began); 0 for none, and always 0 in a Daily Challenge
+  passedBest: false       // true once this round's score has gone past it: the moment is marked once a round
 };
 
 /* ---- progress -----------------------------------------------------------
@@ -3852,6 +4185,7 @@ const progress = {
   lang: "",        // chosen language code; empty until the player picks one, so the device's is used
   daily: null,     // { date, score, correct } for the last daily challenge played
   days: null,      // { last, count, best }: the run of consecutive days with a daily played
+  cm: {},          // category stars: correct answers per category key, counted over finished rounds
   length: 10       // DEFAULT_ROUND_SIZE, restated so this stays declaration-order safe
 };
 
@@ -3916,6 +4250,16 @@ function applyProgress(data) {
   }
   const len = parseInt(data.length, 10);
   if (!isNaN(len)) progress.length = len;
+  // Category stars: the larger count wins, so a cloud save never takes any
+  // away. Only whole, non-negative numbers for categories the game has.
+  if (data.cm && typeof data.cm === "object") {
+    Object.keys(CATEGORIES).forEach((k) => {
+      const v = data.cm[k];
+      if (typeof v === "number" && isFinite(v) && v >= 0 && Math.floor(v) === v) {
+        progress.cm[k] = Math.max(progress.cm[k] || 0, v);
+      }
+    });
+  }
 }
 
 /** Load once at boot: cloud when inside YouTube, this device otherwise. */
@@ -3929,7 +4273,8 @@ function hydrateProgress() {
 
 function snapshotProgress() {
   return { seen: progress.seen, best: progress.best, muted: progress.muted, music: progress.music,
-           length: progress.length, mode: progress.mode, lang: progress.lang, daily: progress.daily, days: progress.days };
+           length: progress.length, mode: progress.mode, lang: progress.lang, daily: progress.daily, days: progress.days,
+           cm: progress.cm };
 }
 
 /** Write through to this device now, and to the cloud on a debounce. */
@@ -3974,6 +4319,8 @@ function questionId(text) {
 }
 
 QUESTIONS.forEach(q => { q.id = questionId(q.q); });
+const QUESTION_BY_ID = {};
+QUESTIONS.forEach(q => { QUESTION_BY_ID[q.id] = q; });
 
 const BY_CATEGORY = QUESTIONS.reduce((map, q) => {
   (map[q.c] = map[q.c] || []).push(q);
@@ -4072,6 +4419,114 @@ function buildRound(catKey, requested) {
   });
 }
 
+/**
+ * Which questions of an n-question quiz round are golden (worth double), as a
+ * Set of indices. One for every five questions (1, 2, 4, 6 for 5, 10, 20, 30),
+ * so every round of a length has the same number and scores stay comparable.
+ * The last question is always one, so a round ends on its biggest moment; the
+ * rest are drawn at random, never the first question and never two in a row.
+ * Quiz rounds only: the Daily Challenge never calls this.
+ */
+function pickGolden(n) {
+  const golden = new Set();
+  if (n < 2) return golden;                       // a one-question round: its last question is also its first
+  golden.add(n - 1);
+  const room = n - 3;                             // the others come from indices 1 to n-3, clear of both ends
+  const extra = Math.max(0, Math.min(Math.max(1, Math.floor(n / 5)) - 1, Math.floor((room + 1) / 2)));
+  if (extra < 1) return golden;
+  // Draw from a range shortened by one place per pick after the first, then
+  // move the i-th smallest up by i: that opens a gap after every pick, and
+  // every spread without neighbours is equally likely.
+  const slots = [];
+  for (let i = 1; i <= room - (extra - 1); i++) slots.push(i);
+  shuffle(slots).slice(0, extra).sort((a, b) => a - b).forEach((s, i) => golden.add(s + i));
+  return golden;
+}
+
+/** Is the open question a golden one? Never in a Daily Challenge, whatever the set holds. */
+const isGolden = () => !state.daily && state.golden.has(state.index);
+
+/* ---- race your best -----------------------------------------------------
+   A quiz round races the best score of its length and Block Blitz races its
+   own best, when there is one (a first game has nothing to race). Nothing is
+   scored or saved here: the results screen and the save still decide what the
+   new best is, by the same test (strictly more than the old one).
+   ------------------------------------------------------------------------ */
+/** Has `score` just gone past `best`? False with no best to beat, and once it has already been passed. */
+function passesBest(best, score, passed) {
+  return !passed && best > 0 && score > best;
+}
+
+/** The "N TO BEST" chip for UI.floatPoints, or null: only while `best` is still ahead, by CHASE_RANGE points or fewer. */
+function chaseTag(best, score) {
+  const gap = best - score;
+  return best > 0 && gap > 0 && gap <= CHASE_RANGE ? { kind: "best", text: t("toBest", { n: gap }) } : null;
+}
+
+/* ---- category stars -----------------------------------------------------
+   Every category card has three stars to earn. A correct answer in a round
+   that is played to its end counts for the question's category, in any mode:
+   quiz rounds, the Daily Challenge (scored here or by a server) and Block
+   Blitz. Answers are tallied while the round runs and added to the save when
+   it finishes, so a round the player quits pays nothing. This is a counter
+   on this device and in the save, nothing else: it never touches a score.
+   ------------------------------------------------------------------------ */
+const STAR_AT = [5, 20, 50];          // correct answers for one, two and three stars
+const STAR_CHIME_AT = 1.05;           // seconds into the results screen: the finish tune has played out by then
+
+/** Stars earned with n correct answers: 0 to 3. */
+function starsFor(n) {
+  return STAR_AT.reduce((got, at) => got + (n >= at ? 1 : 0), 0);
+}
+
+const Stars = {
+  tally: {},        // this round's correct answers by category
+  fresh: [],        // categories that earned a star since the home screen was last shown
+  count: (cat) => progress.cm[cat] || 0,
+  of: (cat) => starsFor(progress.cm[cat] || 0),
+  /** A round begins: nothing counted yet. */
+  reset() { Stars.tally = {}; },
+  /** One correct answer in the running round. */
+  credit(cat) {
+    if (CATEGORIES[cat]) Stars.tally[cat] = (Stars.tally[cat] || 0) + 1;
+  },
+  /**
+   * A round was played to its end: add its tally to the save (one
+   * markProgressDirty) and empty it, so a second call pays nothing. Returns
+   * what the results screen says about it: `earned`, the category that
+   * gained a star and how many it has now (the one with the most, when
+   * several did), and `near`, the category among `played` that is closest to
+   * its next star with 3 or fewer answers to go. Either can be null.
+   */
+  commit(played) {
+    let earned = null, near = null, any = false;
+    Object.keys(Stars.tally).forEach((cat) => {
+      const before = Stars.of(cat);
+      progress.cm[cat] = Stars.count(cat) + Stars.tally[cat];
+      any = true;
+      const now = Stars.of(cat);
+      if (now > before) {
+        if (Stars.fresh.indexOf(cat) === -1) Stars.fresh.push(cat);
+        if (!earned || now > earned.stars) earned = { cat, stars: now };
+      }
+    });
+    Stars.tally = {};
+    if (any) markProgressDirty();
+    (played || []).forEach((cat) => {
+      const next = STAR_AT[Stars.of(cat)];
+      if (!CATEGORIES[cat] || next == null) return;      // all three earned
+      const left = next - Stars.count(cat);
+      if (left <= 3 && (!near || left < near.left)) near = { cat, left };
+    });
+    return { earned, near };
+  }
+};
+
+/** How far a finished quiz round fell short of the best it was racing, when it came close (85% or more): a number of points, or 0. */
+function nearBestGap(best, score) {
+  return best > 0 && score < best && score >= best * 0.85 ? best - score : 0;
+}
+
 /* ---- daily challenge ---------------------------------------------------
    Everyone gets the same ten questions on a given day, one from each
    category, with no server: the day's date seeds a small PRNG that picks the
@@ -4127,15 +4582,28 @@ function buildDailyRound(key) {
   });
 }
 
+/** Today's Daily Challenge: the platform's day when it has one (the same for everyone), else the player's. */
+function dailyKeyNow() {
+  return typeof Platform.dailyDate === "function" ? Platform.dailyDate() : dateKey();
+}
+
+/** A question the server handed out ({ id, order }) in the shape a round uses. */
+function serverQuestion(item) {
+  const q = item && QUESTION_BY_ID[item.id];
+  if (!q || !Array.isArray(item.order) || item.order.length !== q.a.length) throw new Error("unknown question");
+  const options = item.order.map((ai) => ({ text: q.a[ai], correct: ai === 0, ai }));
+  return { category: q.c, text: q.q, explanation: q.e, options, correctIndex: options.findIndex((o) => o.correct) };
+}
+
 function dailyPlayed(key) {
-  return !!(progress.daily && progress.daily.date === (key || dateKey()));
+  return !!(progress.daily && progress.daily.date === (key || dailyKeyNow()));
 }
 
 /** The current run of consecutive days; a missed day breaks it to 0. */
 function dayStreakNow() {
   const d = progress.days;
   if (!d || !d.last) return 0;
-  const today = dateKey();
+  const today = dailyKeyNow();
   return d.last === today || d.last === dayBefore(today) ? d.count : 0;
 }
 
@@ -4184,9 +4652,17 @@ const UI = {
       b.dataset.cat = key;
       b.setAttribute("aria-pressed", state.category === key ? "true" : "false");
       b.innerHTML =
-        '<span class="emoji" aria-hidden="true">' + icon(iconName) + '</span>' +
+        '<span class="emoji" aria-hidden="true">' + icon(iconName) +
+          (CATEGORIES[key] ? '<span class="stars"><i></i><i></i><i></i></span>' : "") + '</span>' +
         '<span class="meta"><span class="nm"></span><span class="ct"></span></span>';
       b.querySelector(".nm").textContent = name;
+      // Category stars: three pips over the icon's lower edge, gold up to the
+      // number earned. The pips are decoration; the count is in the card's name.
+      if (CATEGORIES[key]) {
+        const got = Stars.of(key);
+        b.dataset.stars = got;
+        b.setAttribute("aria-label", name + ", " + count + ", " + t("starsAria", { n: got }));
+      }
       // One long word ("Allgemeinwissen") can't wrap, so it gets slightly smaller type instead.
       if (/\S{12,}/.test(name)) b.classList.add("long-name");
       b.querySelector(".ct").textContent = count;
@@ -4327,6 +4803,7 @@ const UI = {
     Sound.init();
     Sound.click();
     $("langStatus").textContent = "";
+    $("privacyBtn").hidden = typeof Platform.privacyOptions !== "function";
     $("langModal").hidden = false;
     ($("langList").querySelector('[aria-pressed="true"]') || $("langClose")).focus();
   },
@@ -4380,8 +4857,9 @@ const UI = {
   },
 
   renderDaily() {
-    const today = dateKey(), played = dailyPlayed(today);
-    $("dailyDate").textContent = new Date().toLocaleDateString(I18n.locale(), { weekday: "long", day: "numeric", month: "long" });
+    const today = dailyKeyNow(), played = dailyPlayed(today);
+    const [y, m, d] = today.split("-").map(Number);
+    $("dailyDate").textContent = new Date(y, m - 1, d).toLocaleDateString(I18n.locale(), { weekday: "long", day: "numeric", month: "long" });
     $("dailyStreak").textContent = dayStreakNow();
     $("dailyLongest").textContent = progress.days ? progress.days.best : 0;
     $("dailyToday").textContent = played ? progress.daily.score : "–";
@@ -4412,6 +4890,63 @@ const UI = {
 
   isDailyOpen: () => !$("dailyModal").hidden,
 
+  /* ---- leaderboard (Platform.leaderboard) ---- */
+  lbBoard: "day",
+  lbTicket: 0,
+
+  openBoard() {
+    Sound.init();
+    Sound.click();
+    $("lbModal").hidden = false;
+    UI.showBoard(UI.lbBoard);
+    $("lbClose").focus();
+  },
+
+  closeBoard() {
+    if ($("lbModal").hidden) return;
+    $("lbModal").hidden = true;
+    $("bestChip").focus();
+  },
+
+  isBoardOpen: () => !$("lbModal").hidden,
+
+  async showBoard(board) {
+    UI.lbBoard = board;
+    document.querySelectorAll(".lb-tab").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.board === board)));
+    const list = $("lbList"), status = $("lbStatus"), me = $("lbMe"), prize = $("lbPrize");
+    list.textContent = "";
+    me.hidden = true; prize.hidden = true; $("lbLogin").hidden = true;
+    status.textContent = t("langLoading");
+    const ticket = ++UI.lbTicket;            // a slower reply for an earlier tab is dropped
+    let data = null;
+    try { data = await Platform.leaderboard(board); } catch (e) { data = null; }
+    if (ticket !== UI.lbTicket) return;
+    if (!data || !Array.isArray(data.rows)) { status.textContent = t("lbFail"); return; }
+    const frag = document.createDocumentFragment();
+    data.rows.forEach((r) => {
+      const li = document.createElement("li");
+      li.className = "lb-row" + (r.me ? " me" : "");
+      [["lb-rank", "#" + r.rank], ["lb-name", r.name], ["lb-score", r.score]].forEach(([cls, text]) => {
+        const span = document.createElement("span");
+        span.className = cls;
+        span.textContent = text;             // names come from players: text only, never markup
+        li.appendChild(span);
+      });
+      frag.appendChild(li);
+    });
+    list.appendChild(frag);
+    status.textContent = data.rows.length ? "" : t("lbEmpty");
+    if (board === "month" && data.prize) { prize.textContent = data.prize; prize.hidden = false; }
+    if (data.loggedIn === false) {
+      status.textContent = (status.textContent ? status.textContent + " " : "") + t("lbLogin");
+      if (typeof Platform.login === "function") $("lbLogin").hidden = false;
+    } else if (data.me && !data.rows.some((r) => r.me)) {
+      me.textContent = t("lbMe", { r: data.me.rank, s: data.me.score }); me.hidden = false;
+    } else if (!data.me) {
+      me.textContent = t("lbUnranked"); me.hidden = false;
+    }
+  },
+
   /** The shared Play button starts whichever mode is selected. */
   playSelected() {
     if ($("home").dataset.mode === "blocks") Blocks.start();
@@ -4424,6 +4959,52 @@ const UI = {
     UI.buildCategoryGrid();
     UI.renderDaily();
     UI.updatePlayHint();
+    UI.bumpStarred();
+  },
+
+  /** Back home after a round that earned a star: that category's card bumps once, so the player sees where it landed. */
+  bumpStarred() {
+    const keys = Stars.fresh;
+    Stars.fresh = [];
+    if (reducedMotion()) return;
+    keys.forEach((key) => {
+      const card = document.querySelector('#catGrid .cat[data-cat="' + key + '"]');
+      if (!card || !card.animate) return;
+      card.animate([{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }],
+                   { duration: 420, delay: 260, easing: "cubic-bezier(.2,1.4,.4,1)" });
+    });
+  },
+
+  /**
+   * The results screen's one goal line: a star earned this round, else how
+   * close the score came to the best, else a star that is nearly earned, else
+   * nothing. The element keeps its height when empty, so nothing moves.
+   * `stars` is what Stars.commit returned; `gap` is nearBestGap's answer.
+   */
+  renderGoal(stars, gap) {
+    const el = $("resGoal");
+    const name = (cat) => CATEGORIES[cat].name;
+    let text = "", won = false;
+    if (stars.earned) {
+      text = I18n.tn("starsGot", stars.earned.stars, { cat: name(stars.earned.cat) });
+      won = true;
+    } else if (gap > 0) {
+      text = t("nearBest", { n: gap });
+    } else if (stars.near) {
+      text = I18n.tn("starGoal", stars.near.left, { cat: name(stars.near.cat) });
+    }
+    el.textContent = text;
+    el.classList.toggle("won", won);
+    el.classList.toggle("long", text.length > 30);   // smaller type on a narrow phone, see the CSS
+    if (el._pop) { el._pop.cancel(); el._pop = null; }
+    if (!won) return;
+    // After the score has landed and the finish tune has played out: a pop and a two-note chime.
+    Sound.star(STAR_CHIME_AT);
+    if (el.animate && !reducedMotion()) {
+      el._pop = el.animate([{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1.14)", opacity: 1, offset: .6 },
+                            { transform: "none", opacity: 1 }],
+                           { duration: 420, delay: STAR_CHIME_AT * 1000, easing: "cubic-bezier(.3,1.3,.5,1)", fill: "backwards" });
+    }
   },
 
   updateMuteButtons() {
@@ -4449,6 +5030,33 @@ const UI = {
     $("streakBox").classList.toggle("hot", state.streak >= 3);
     const answered = state.index + (state.locked ? 1 : 0);
     UI.setProgress(answered / state.round.length);
+  },
+
+  /** Heat level 0-4 (see heatOf): the edge glow and flame size on both game
+      screens, and the music's intensity. The attribute is written only when
+      the level changes, so a steady streak costs no style work. */
+  setHeat(n) {
+    const level = Math.max(0, Math.min(4, Math.round(Number(n)) || 0));
+    Music.setHeat(level);
+    if (level === (UI._heat || 0)) return;
+    UI._heat = level;
+    $("quiz").dataset.heat = level;
+    $("blocks").dataset.heat = level;
+  },
+
+  /** The gold ticks on the progress bar, one over each golden question's
+      stretch of it. Built once when a round starts (none in a Daily
+      Challenge) and left alone until the next round. */
+  renderGoldTicks() {
+    const bar = $("progBar"), n = state.round.length;
+    bar.querySelectorAll(".gold-tick").forEach((el) => el.remove());
+    Array.from(state.daily ? [] : state.golden).sort((a, b) => a - b).forEach((idx) => {
+      const tick = document.createElement("i");
+      tick.className = "gold-tick";
+      tick.dataset.q = idx + 1;
+      tick.style.left = "min(" + ((idx + 0.5) / n * 100).toFixed(2) + "%,calc(100% - 5px))";
+      bar.appendChild(tick);
+    });
   },
 
   /** Progress slides with a transform (compositor only); width would relayout every frame of the transition. */
@@ -4483,8 +5091,8 @@ const UI = {
     ], { duration: o.duration || 280, delay: o.delay || 0, easing: "cubic-bezier(.2,.9,.3,1.15)", fill: "backwards" });
   },
 
-  /** A big banner across the middle ("On fire!"), one reused element. */
-  banner(text, icon) {
+  /** A big banner across the middle ("On fire!"), one reused element. `kind` picks its colour: red unless "gold". */
+  banner(text, icon, kind) {
     if (reducedMotion()) return;
     let b = UI._banner;
     if (!b) {
@@ -4493,6 +5101,7 @@ const UI = {
       b.setAttribute("aria-hidden", "true");
       document.body.appendChild(b);
     }
+    b.dataset.kind = kind || "";
     b.innerHTML = (icon ? '<img class="ico" src="' + ICON_DIR + icon + '.png" alt="">' : "") + "<span></span>";
     b.lastChild.textContent = text;
     if (!b.animate) return;
@@ -4563,7 +5172,20 @@ const UI = {
     const q = state.round[state.index];
     const cat = CATEGORIES[q.category];
 
-    setIconText($("catBadge"), cat.icon, cat.name);
+    // A golden question says so on its badge ("Science x2", in gold): words
+    // and a colour that stay put, so nobody needs the sheen or a banner to
+    // know. Its sound is played by Game.showCurrent, not here.
+    const gold = isGolden();
+    const badge = $("catBadge");
+    $("quiz").classList.toggle("golden", gold);
+    setIconText(badge, cat.icon, gold ? cat.name + " x2" : cat.name);
+    if (gold) {
+      badge.title = t("goldenAria");
+      badge.setAttribute("aria-label", cat.name + ". " + t("goldenAria"));
+    } else {
+      badge.removeAttribute("title");
+      badge.removeAttribute("aria-label");
+    }
     $("qText").textContent = q.text;
 
     const wrap = $("answers");
@@ -4591,8 +5213,9 @@ const UI = {
   /**
    * Runs every frame while a question is open, so it only writes what changed:
    * the ring each frame (a paint, no layout), the number once a second, and the
-   * colour classes at the 5 s and 3 s marks. Writing the text every frame
-   * forced a layout per frame.
+   * zone classes when the zone changes: the bolt badge while an answer still
+   * earns the FAST tag, then the colours at the 5 s and 3 s marks. Writing the
+   * text every frame forced a layout per frame.
    */
   setTimerDisplay(secs) {
     const clamped = Math.max(0, Math.min(TIME_LIMIT, secs));
@@ -4600,10 +5223,12 @@ const UI = {
     $("timerBar").style.strokeDashoffset = (RING_LEN * (1 - ratio)).toFixed(2);
     const whole = Math.ceil(clamped);
     if (whole !== UI._timerWhole) { UI._timerWhole = whole; $("timerNum").textContent = whole; }
-    const zone = clamped <= 3 ? "danger" : clamped <= 5 ? "warn" : "";
+    const zone = clamped <= 3 ? "danger" : clamped <= 5 ? "warn"
+               : (TIME_LIMIT - clamped <= FAST_SECS && !state.locked) ? "fast" : "";
     if (zone !== UI._timerZone) {
       UI._timerZone = zone;
       const el = $("timerEl");
+      el.classList.toggle("fast", zone === "fast");
       el.classList.toggle("warn", zone === "warn");
       el.classList.toggle("danger", zone === "danger");
       $("quiz").classList.toggle("urgent", zone === "danger" && !state.locked);
@@ -4662,19 +5287,40 @@ const UI = {
     }
   },
 
-  /** `at` is an element or an already-measured DOMRect. */
-  floatPoints(points, at, fast) {
+  /**
+   * The points that float up from an answer, with up to two chips under them.
+   * `at` is an element or an already-measured DOMRect. `tags` is a list of
+   * { kind, text }; empty slots (false, null) are skipped, so callers can write
+   * `fast && { kind: "fast", text: t("fast") }`. The kinds, in the order they
+   * win a place: "x2", then "clutch" or "fast", then "best", then "mult".
+   * Anything past the second chip is dropped.
+   *
+   * The float is centred on `at` but kept on screen: its width is estimated
+   * from the text and the browser clamps the position (CSS clamp), so there
+   * is nothing to measure here.
+   */
+  floatPoints(points, at, tags) {
     const rect = at.getBoundingClientRect ? at.getBoundingClientRect() : at;
     const node = document.createElement("div");
-    node.className = "float-pts" + (fast ? " fast" : "");
+    node.className = "float-pts";
     node.textContent = "+" + points;
-    if (fast) {
-      const tag = document.createElement("span");
-      tag.className = "fast-tag";
-      tag.textContent = t("fast");
-      node.appendChild(tag);
-    }
-    node.style.left = (rect.left + rect.width / 2) + "px";
+    const chips = (tags || []).filter(Boolean)
+      .map((tag, i) => ({ tag: tag, at: i, rank: FLOAT_TAG_KINDS.indexOf(tag.kind) }))
+      .sort((a, b) => ((a.rank < 0 ? 99 : a.rank) - (b.rank < 0 ? 99 : b.rank)) || (a.at - b.at))
+      .slice(0, 2);
+    // Half the float's width in em of its own font: the number at about .58em
+    // a character, a chip at about .42em a character plus its padding.
+    let half = (String(points).length + 1) * 0.29;
+    chips.forEach((c) => {
+      const chip = document.createElement("span");
+      chip.className = "float-tag";
+      chip.dataset.kind = c.tag.kind;
+      chip.textContent = c.tag.text;
+      node.appendChild(chip);
+      half = Math.max(half, String(c.tag.text).length * 0.21 + 0.4);
+    });
+    const edge = (half + 0.25).toFixed(2) + "em";
+    node.style.left = "clamp(" + edge + "," + (rect.left + rect.width / 2).toFixed(1) + "px,calc(100vw - " + edge + "))";
     node.style.top = (rect.top + rect.height / 2) + "px";
     document.body.appendChild(node);
     setTimeout(() => node.remove(), 1000);
@@ -4715,7 +5361,27 @@ const UI = {
     });
   },
 
-  renderResults(newBest) {
+  /**
+   * The score has just gone past the best score the game started with: the
+   * banner, a gold flash, confetti from the score box, a long buzz and the
+   * fanfare, and the box turns gold and stays gold. Callers fire it once a
+   * game, never in a Daily Challenge, and in place of any other banner and
+   * confetti that answer would have had (there is one banner and one set of
+   * confetti). `rect` is the box's position, which the caller reads before it
+   * changes anything, so that nothing is measured here; `soundAt` is passed on
+   * to Sound.record. With reduced motion only the gold box, the buzz and the
+   * fanfare are left.
+   */
+  recordMoment(box, rect, soundAt) {
+    box.classList.add("record");
+    UI.banner(t("newBest"), "trophy", "gold");
+    UI.flash("good");
+    UI.burst(rect);
+    UI.haptic([30, 40, 30, 40, 140]);
+    Sound.record(soundAt);
+  },
+
+  renderResults(newBest, stars, gap) {
     const total = state.round.length;
     const acc = Math.round((state.correctCount / total) * 100);
 
@@ -4744,14 +5410,16 @@ const UI = {
       daily.textContent = I18n.tn("dailyRes", n);
     }
     $("againBtn").textContent = state.daily ? t("playQuizBtn") : t("again");
+    UI.renderGoal(stars || { earned: null, near: null }, gap || 0);
 
     const list = $("reviewList");
     list.innerHTML = "";
     state.results.forEach((r, i) => {
       const row = document.createElement("div");
-      row.className = "rev-row " + (r.correct ? "ok" : "no");
+      const gold = r.correct && r.golden;          // a golden question answered right: a gold mark and "x2"
+      row.className = "rev-row " + (r.correct ? "ok" : "no") + (gold ? " gold" : "");
       row.innerHTML = '<span class="dot">' + (r.correct ? "✓" : "✗") + '</span>' +
-                      '<span class="q"></span>';
+                      '<span class="q"></span>' + (gold ? '<span class="x2">x2</span>' : "");
       row.querySelector(".q").textContent = (i + 1) + ". " + r.question;
       list.appendChild(row);
     });
@@ -4782,6 +5450,24 @@ const UI = {
 /* ================================================================
    6. GAME FLOW
    ================================================================ */
+/* ---- ad breaks ----------------------------------------------------------
+   The only place an ad can appear: after a finished round, once the player
+   has seen the result and chooses what to do next (Play again, Home, or the
+   keys for them). Never mid-round, never over a score. Platforms without
+   Platform.adBreak (the web, YouTube, Reddit) go straight on.
+   ------------------------------------------------------------------------ */
+let adBreakBusy = false;
+function leaveFinished(kind, next) {
+  if (typeof Platform.adBreak !== "function") { next(); return; }
+  if (adBreakBusy) return;                         // a second tap while the ad loads
+  adBreakBusy = true;
+  Music.pause();
+  Promise.resolve()
+    .then(() => Platform.adBreak(kind))
+    .catch(() => {})                               // a failed ad never blocks the game
+    .then(() => { adBreakBusy = false; Music.resume(); next(); });
+}
+
 const Game = {
   /** Start a quiz round, or with daily === true today's daily challenge. */
   start(daily) {
@@ -4792,15 +5478,11 @@ const Game = {
     if (state.roundActive) return;
     const isDaily = daily === true;
     if (isDaily && dailyPlayed()) return;          // one scored try a day
+    if (isDaily && Platform.daily) { Game.startServerDaily(); return; }
     state.roundActive = true;
     state.daily = isDaily;
-    state.dailyKey = isDaily ? dateKey() : null;   // fixed at the start, so a round across midnight counts for its own day
-
-    Sound.init();
-    Sound.start();
-    Music.start();
-    Music.setMode("quiz");
-    Game.stopTimer();
+    state.server = false;
+    state.dailyKey = isDaily ? dailyKeyNow() : null;   // fixed at the start, so a round across midnight counts for its own day
 
     if (isDaily) {
       state.round = buildDailyRound(state.dailyKey);
@@ -4808,6 +5490,97 @@ const Game = {
       state.round = buildRound(state.category, state.roundSize);
       state.roundSize = state.round.length;   // a short pool can cap the round
     }
+    Game.begin();
+  },
+
+  /* ---- server-run Daily Challenge -------------------------------------
+     On a platform with its own server (Platform.daily), the server picks
+     today's questions, hands each one out only when it is shown, and scores
+     every answer on its own clock, so a leaderboard total never comes from
+     the player's device. The game still shows points the moment an answer
+     lands, from its own clock, then sets the score to the server's total
+     when the reply arrives. */
+  async startServerDaily() {
+    state.roundActive = true;                      // the same double-tap guard as a normal round
+    Sound.init();
+    if ($("dailyModal").hidden) UI.openDaily();
+    const key = dailyKeyNow();
+    $("dailyPlay").disabled = true;
+    $("dailyPlayLabel").textContent = t("langLoading");
+    let res = null, first = null;
+    try {
+      res = await Platform.daily.start(key);
+      if (res && !res.played) first = serverQuestion(res.item);
+    } catch (e) { res = null; }
+    if (res && res.played) {                       // already played today, on another device
+      state.roundActive = false;
+      recordDaily(key, Number(res.played.score) || 0, Number(res.played.correct) || 0);
+      UI.refreshHome();
+      return;
+    }
+    if (!first) {
+      state.roundActive = false;
+      UI.renderDaily();
+      $("dailyStatus").textContent = t("netFail");
+      return;
+    }
+    UI.closeDaily();
+    state.daily = true;
+    state.server = true;
+    state.dailyKey = key;
+    state.pending = null;
+    state.round = new Array(Number(res.count) || 10).fill(null);
+    state.round[0] = first;
+    Game.begin();
+  },
+
+  /** Send an answer (pick = index into q.a, -1 for time up) and take the server's total. */
+  report(pick) {
+    const i = state.index, key = state.dailyKey;
+    state.pending = Promise.resolve()
+      .then(() => Platform.daily.answer(key, i, pick))
+      .then((r) => {
+        if (r && typeof r.total === "number" && state.server && state.dailyKey === key && r.total !== state.score) {
+          state.score = r.total;
+          UI.animateScore();
+        }
+      })
+      .catch(() => {});      // the server keeps its own record; a lost reply only skips the correction
+  },
+
+  /** Next on a server round: wait for the last answer's reply, then fetch the next question. */
+  async nextServer() {
+    if (state.fetching) return;
+    Sound.init();
+    Sound.click();
+    const key = state.dailyKey, i = state.index + 1;
+    state.fetching = true;
+    $("nextBtn").disabled = true;
+    try {
+      await state.pending;
+      if (!state.roundActive || state.dailyKey !== key) return;   // quit meanwhile
+      if (i >= state.round.length) { Game.end(); return; }
+      const item = await Platform.daily.next(key, i);
+      if (!state.roundActive || state.dailyKey !== key || state.index !== i - 1) return;   // quit meanwhile
+      state.round[i] = serverQuestion(item);
+      state.index = i;
+      Game.showCurrent();
+    } catch (e) {
+      $("fbExp").textContent = t("netFail");     // Next stays, so tapping it again retries
+    } finally {
+      state.fetching = false;
+      $("nextBtn").disabled = false;
+    }
+  },
+
+  /** Everything a round needs once state.round is built. */
+  begin() {
+    Sound.init();
+    Sound.start();
+    Music.start();
+    Music.setMode("quiz");
+    Game.stopTimer();
+
     state.index = 0;
     state.score = 0;
     state.displayedScore = 0;
@@ -4816,6 +5589,18 @@ const Game = {
     state.bestStreak = 0;
     state.results = [];
     state.locked = false;
+    UI.setHeat(0);
+    // Golden questions belong to quiz rounds. A Daily Challenge, scored here
+    // or by the server, has none: its points must be the same for everyone.
+    state.golden = state.daily ? new Set() : pickGolden(state.round.length);
+    UI.renderGoldTicks();
+    // Race your best: a quiz round chases the best score of its length, if
+    // there is one. Never a Daily Challenge: on a server its score is only
+    // settled by the server's reply to each answer.
+    state.bestAtStart = state.daily ? 0 : loadBest(state.roundSize);
+    state.passedBest = false;
+    $("scoreBox").classList.remove("record");
+    Stars.reset();
 
     $("scoreVal").textContent = "0";
     UI.setProgress(0);
@@ -4826,6 +5611,9 @@ const Game = {
   showCurrent() {
     state.locked = false;
     UI.renderQuestion();
+    // A golden question announces itself with a sound and a double tap. No
+    // banner: it would sit over the answers while the clock is running.
+    if (isGolden()) { Sound.golden(); UI.haptic([10, 30, 10]); }
     Game.startTimer();
   },
 
@@ -4849,7 +5637,7 @@ const Game = {
 
       const whole = Math.ceil(left);
       if (whole !== state.lastTickSecond) {
-        if (state.lastTickSecond !== null && whole <= 5 && whole > 0) Sound.tick();
+        if (state.lastTickSecond !== null && whole <= 5 && whole > 0) Sound.tick(whole);
         state.lastTickSecond = whole;
       }
 
@@ -4875,50 +5663,82 @@ const Game = {
     const q = state.round[state.index];
     const timeLeft = Math.max(0, state.timeLeft);
     const isCorrect = idx === q.correctIndex;
+    const golden = isGolden();              // never true in a Daily Challenge
     let points = 0;
 
     if (isCorrect) {
       state.correctCount++;
       state.streak++;
       state.bestStreak = Math.max(state.bestStreak, state.streak);
+      Stars.credit(q.category);             // category stars: counted now, saved only if the round is finished
 
       const speedBonus = Math.round(MAX_SPEED_BONUS * (timeLeft / TIME_LIMIT));
       const streakBonus = Math.min(MAX_STREAK_BONUS, (state.streak - 1) * STREAK_STEP);
-      points = BASE_POINTS + speedBonus + streakBonus;
+      points = (BASE_POINTS + speedBonus + streakBonus) * (golden ? 2 : 1);
       state.score += points;
+      // Race your best: is this the answer that takes the score past the best
+      // it started against? Once a round, and only if there was one to beat.
+      const record = !state.daily && passesBest(state.bestAtStart, state.score, state.passedBest);
+      if (record) state.passedBest = true;
 
       Sound.correct(state.streak);
       // Read the button's position once, before any class changes: reading it
-      // after them forced a fresh layout for each effect.
+      // after them forced a fresh layout for each effect. The score box too,
+      // when the record's confetti will come from it.
       const btn = document.querySelector('#answers .ans[data-idx="' + idx + '"]');
       const rect = btn ? btn.getBoundingClientRect() : null;
+      const boxRect = record ? $("scoreBox").getBoundingClientRect() : null;
       UI.revealAnswers(idx, q.correctIndex);
-      const fast = TIME_LIMIT - timeLeft <= 3;
-      if (rect) { UI.floatPoints(points, rect, fast); UI.burst(rect); }
+      // Two tags, never both: FAST for an answer in the first three seconds,
+      // CLUTCH for one in the last three. Neither is worth any points.
+      const fast = TIME_LIMIT - timeLeft <= FAST_SECS;
+      const clutch = !fast && timeLeft <= CLUTCH_SECS;
+      if (rect) {
+        UI.floatPoints(points, rect, [
+          golden && { kind: "x2", text: "x2" },
+          fast && { kind: "fast", text: t("fast") },
+          clutch && { kind: "clutch", text: t("clutch") },
+          !state.daily && chaseTag(state.bestAtStart, state.score)
+        ]);
+        if (!record) UI.burst(rect);        // a record's confetti comes from the score box instead
+      }
+      if (clutch) Sound.clutch();
+      UI.setHeat(heatOf(state.streak));
       UI.animateScore();
       UI.bump($("streakBox"), 1.12);
       UI.haptic(12);
       const combo = [3, 5, 7, 10].indexOf(state.streak) !== -1 ? t("combo" + state.streak)
                   : (state.streak > 10 && state.streak % 5 === 0 ? t("inARow", { n: state.streak }) : "");
-      if (combo) { UI.banner(combo, "fire"); UI.flash("good"); UI.haptic([15, 40, 15]); }
+      // One banner an answer: a new best score first, then a streak milestone,
+      // otherwise the golden hit (which still has its x2 chip, the gold flash
+      // and the itemised line).
+      if (record) UI.recordMoment($("scoreBox"), boxRect);
+      else if (combo) { UI.banner(combo, "fire"); UI.haptic([15, 40, 15]); }
+      else if (golden) { UI.banner(t("goldenHit"), "tier-star", "gold"); UI.haptic([15, 40, 15]); }
+      if (!record && (combo || clutch || golden)) UI.flash("good");
 
       const parts = [t("ptsBase")];
       if (speedBonus > 0) parts.push(t("ptsSpeed", { n: speedBonus }));
       if (streakBonus > 0) parts.push(t("ptsStreak", { n: streakBonus }));
+      if (golden) parts.push(t("ptsGolden"));
       UI.showFeedback("correct", points, parts.join(" · ") + " — " + q.explanation);
     } else {
+      const lostStreak = state.streak >= 3;
       state.streak = 0;
       Sound.wrong();
+      if (lostStreak) Sound.streakLost();
       UI.revealAnswers(idx, q.correctIndex);
+      UI.setHeat(0);
       UI.flash("bad");
       UI.haptic([30, 50, 30]);
       const correctText = q.options[q.correctIndex].text;
       UI.showFeedback("wrong", 0, t("answerIs", { a: correctText }) + " " + q.explanation);
     }
 
-    state.results.push({ question: q.text, correct: isCorrect });
+    state.results.push({ question: q.text, correct: isCorrect, golden: golden });
     UI.setTimerDisplay(timeLeft);
     UI.renderHud();
+    if (state.server) Game.report(q.options[idx] ? q.options[idx].ai : -1);
   },
 
   timeUp() {
@@ -4927,22 +5747,27 @@ const Game = {
     Game.stopTimer();
 
     const q = state.round[state.index];
+    const lostStreak = state.streak >= 3;
     state.streak = 0;
     state.timeLeft = 0;
     UI.setTimerDisplay(0);
     $("quiz").classList.remove("urgent");
+    UI.setHeat(0);
     Sound.timeout();
+    if (lostStreak) Sound.streakLost();
     UI.revealAnswers(-1, q.correctIndex);
     UI.flash("bad");
     UI.shake(document.querySelector("#quiz .q-card"), 5);
     UI.haptic(60);
     UI.showFeedback("timeout", 0, t("answerIs", { a: q.options[q.correctIndex].text }) + " " + q.explanation);
-    state.results.push({ question: q.text, correct: false });
+    state.results.push({ question: q.text, correct: false, golden: isGolden() });
     UI.renderHud();
+    if (state.server) Game.report(-1);
   },
 
   next() {
     if (!state.locked) return;              // only advance from a resolved question
+    if (state.server) { Game.nextServer(); return; }
     Sound.init();
     Sound.click();
     if (state.index >= state.round.length - 1) { Game.end(); return; }
@@ -4965,15 +5790,25 @@ const Game = {
       newBest = state.score > loadBest(state.roundSize);
       if (newBest) saveBest(state.roundSize, state.score);
     }
+    // Category stars: the round was finished, so its correct answers count.
+    // A local counter only; the score and what is reported are untouched.
+    const stars = Stars.commit(state.round.map((q) => q && q.category));
+    const gap = state.daily ? 0 : nearBestGap(state.bestAtStart, state.score);
 
     Music.setMode("home");
+    UI.setHeat(0);
     // The home grid is rebuilt when the player goes back to it (quitToHome),
     // not here: rebuilding it while the results screen opens cost a long frame.
-    UI.renderResults(newBest);
+    UI.renderResults(newBest, stars, gap);
     UI.showScreen("results");
+    Sound.hush();           // a record fanfare still to come gives way to the finish tune
     Sound.finish(state.correctCount >= state.round.length / 2);
 
-    Platform.sendScore(state.score);
+    // Only the Daily Challenge is reported: it is the one round that is the
+    // same for everyone and can be played once a day, so the score YouTube
+    // shows ("highest score") means the same thing for every player. Quiz
+    // rounds of different lengths and Block Blitz are on other scales.
+    if (state.daily) Platform.sendScore(state.score);
     flushProgress();          // a finished round is a natural checkpoint
   },
 
@@ -4990,6 +5825,14 @@ const Game = {
   },
 
   quitToHome() {
+    // A server daily counts from its first question, so leaving keeps what was scored.
+    if (state.server && state.roundActive) recordDaily(state.dailyKey, state.score, state.correctCount);
+    state.server = false;
+    // A best passed in mid-round was celebrated on the spot, so it is kept even if the round is left.
+    if (state.roundActive && !state.daily && state.passedBest && state.score > loadBest(state.roundSize)) {
+      saveBest(state.roundSize, state.score);
+    }
+    Sound.hush();
     Game.stopTimer();
     $("quiz").classList.remove("urgent");
     cancelAnimationFrame(state.scoreRafId);
@@ -4997,6 +5840,7 @@ const Game = {
     state.locked = true;
     Sound.click();
     Music.setMode("home");
+    UI.setHeat(0);
     UI.refreshHome();
     UI.showScreen("home");
   }
@@ -5042,11 +5886,22 @@ const Blocks = (() => {
   const LUCKY = "lucky";           // the wild block's "category"
   const LUCKY_CHANCE = 0.3;        // chance that a rising row carries one (never two on the board)
   const BOMB_EVERY = 5, MAX_BOMBS = 3, BOMB_POINTS = 20;
+  /* A right answer, step by step: the sheet stays up for ANSWER_HOLD, takes
+     180 ms to drop, the group pops as a ripple (each block 300 ms, the last one
+     starting up to RIPPLE_MAX late), the blocks above fall 260 ms after that
+     last pop starts, and the turn ends 300 ms later. At most
+     460 + 180 + 180 + 260 + 300 = 1380 ms; before the ripple the hold was 750
+     and the whole turn 1490. Keep it at or under that. */
+  const ANSWER_HOLD = 460;
+  const RIPPLE_STEP = 30;          // ms between one block's pop and the next: the gap between the notes of Sound.blast
+  const RIPPLE_MAX = 180;          // a big group takes smaller steps, so its last block starts no later than this
+  const BOMB_STEP = 16;            // a bombed row goes faster; it has no notes to keep time with
 
   let grid = [];                   // grid[col][row] = block | null; row 0 is the bottom
   let cats = [];
   let cell = 40;
   let score = 0, best = 0, streak = 0, bestStreak = 0, blasted = 0, correctCount = 0;
+  let passedBest = false;          // true once this game's score has gone past `best`: the moment is marked once a game
   let riseEvery = FIRST_RISE_EVERY, sinceRise = 0;
   let bombs = 0, arming = false;
   let cursor = { col: 0, row: 0 }; // where arrow keys resume after focus leaves the board
@@ -5144,7 +5999,9 @@ const Blocks = (() => {
 
   function renderHud() {
     $("bkScore").textContent = score;
-    $("bkBest").textContent = Math.max(best, score);
+    // With a best to beat, the Best box holds it until the blast that passes
+    // it (see blast): the number changes with the banner, not ahead of it.
+    $("bkBest").textContent = best > 0 && !passedBest ? best : Math.max(best, score);
     $("bkStreak").textContent = streak;
     $("bkStreakBox").classList.toggle("hot", streak >= 3);
     const pips = $("bkPips");
@@ -5171,7 +6028,7 @@ const Blocks = (() => {
     resetIdle();
     setLive(false);
     Sound.init();
-    if (arming) { bombRow(block.row); return; }
+    if (arming) { bombRow(block); return; }
     let cat = block.cat, blocks;
     if (cat === LUCKY) {
       // The wild block: a random category on the board, and every block of it.
@@ -5184,7 +6041,7 @@ const Blocks = (() => {
     } else {
       blocks = groupAt(block);
     }
-    picked = { cat, blocks, lucky: block.cat === LUCKY };
+    picked = { cat, blocks, lucky: block.cat === LUCKY, origin: block };   // the blast ripples out from the tapped block
     blocks.forEach((b) => b.el.classList.add("pick"));
     board().classList.add("choosing");
     Sound.click();
@@ -5202,7 +6059,8 @@ const Blocks = (() => {
     renderHud();
   }
 
-  function bombRow(row) {
+  function bombRow(target) {
+    const row = target.row;
     arming = false;
     board().classList.remove("arming");
     bombs--;
@@ -5210,7 +6068,7 @@ const Blocks = (() => {
     for (let c = 0; c < COLS; c++) if (grid[c][row]) blocks.push(grid[c][row]);
     const points = blocks.length * BOMB_POINTS;
     score += points;
-    picked = { cat: null, blocks };
+    picked = { cat: null, blocks, origin: target, bomb: true };
     $("bkHint").textContent = t("boom", { n: points });
     Sound.wrong();   // the low sweep doubles as an explosion
     renderHud();
@@ -5219,6 +6077,10 @@ const Blocks = (() => {
 
   function multiplier(s) { return 1 + 0.25 * Math.min(Math.max(s - 1, 0), 4); }
   function worth(n, s) { return Math.round(n * n * 10 * multiplier(s)); }
+  /** The multiplier as the floating points show it: "x1.5", or "x1,5" where the language writes it so. */
+  function multLabel(m) {
+    try { return "x" + m.toLocaleString(I18n.code()); } catch (e) { return "x" + m; }
+  }
 
   function openQuestion(cat, n) {
     const seen = loadSeen();
@@ -5262,7 +6124,7 @@ const Blocks = (() => {
       fill.classList.toggle("warn", timeLeft <= 5 && timeLeft > 3);
       fill.classList.toggle("danger", timeLeft <= 3);
       const whole = Math.ceil(timeLeft);
-      if (whole !== lastTick) { if (lastTick !== null && whole <= 5 && whole > 0) Sound.tick(); lastTick = whole; }
+      if (whole !== lastTick) { if (lastTick !== null && whole <= 5 && whole > 0) Sound.tick(whole); lastTick = whole; }
       if (timeLeft <= 0) { answer(-1); return; }
       rafId = requestAnimationFrame(frame);
     };
@@ -5286,6 +6148,7 @@ const Blocks = (() => {
     if (right) {
       streak++; correctCount++;
       bestStreak = Math.max(bestStreak, streak);
+      Stars.credit(q.cat);           // category stars: saved when the game ends, not if it is quit
       const points = worth(picked.blocks.length, streak);
       score += points;
       fb.className = "bk-fb good";
@@ -5295,15 +6158,21 @@ const Blocks = (() => {
         fb.textContent += " · " + t("bombEarned");
       }
       Sound.correct(streak);
+      UI.setHeat(heatOf(streak));
       // Every 8 correct answers the automatic rise comes one answer sooner, down to every 2.
       if (correctCount % 8 === 0) riseEvery = Math.max(2, riseEvery - 1);
       renderHud();
-      later(() => { closeSheet(); later(() => blast(points), 180); }, 750);
+      const mult = multiplier(streak);
+      later(() => { closeSheet(); later(() => blast(points, mult), 180); }, ANSWER_HOLD);
     } else {
+      const lostStreak = streak >= 3;
       streak = 0;
       fb.className = "bk-fb bad";
       fb.textContent = (idx === -1 ? t("timeUp") + " " : t("notQuite") + ". ") + t("itIs", { a: q.options[q.correctIndex].text });
       idx === -1 ? Sound.timeout() : Sound.wrong();
+      if (lostStreak) Sound.streakLost();
+      Sound.rumble();                // the penalty row is heard coming
+      UI.setHeat(0);
       renderHud();
       later(() => {
         closeSheet();
@@ -5395,51 +6264,90 @@ const Blocks = (() => {
   }
 
   /* ---------- board changes ---------- */
-  function blast(points) {
+  /**
+   * Blast the picked blocks. `mult` is the streak multiplier already inside
+   * `points`, shown as a chip when it is over 1; a bomb passes none.
+   *
+   * The blocks pop as a ripple from the tapped block: nearest first, each one
+   * a step after the last, in time with the notes of Sound.blast. The delay is
+   * an animation-delay on the pop that was already there, so nothing new is
+   * animated. With reduced motion they all go at once, as before.
+   */
+  function blast(points, mult) {
     busy = true;
-    const blocks = picked.blocks;
+    const { blocks, origin, bomb } = picked;
     picked = null;
-    const midRect = blocks[Math.floor(blocks.length / 2)].el.getBoundingClientRect();
-    UI.floatPoints(points, midRect);
-    UI.burst(midRect, Math.min(12, 4 + blocks.length));
-    UI.haptic(blocks.length >= 8 ? [20, 30, 25] : 15);
-    if (blocks.length >= 8) {
-      UI.banner(blocks.length >= 14 ? t("megaBlast") : t("hugeBlast"), "bomb");
-      UI.shake($("bkWrap"), 7);
-    }
-    blocks.forEach((b) => {
+    const n = blocks.length;
+    const midRect = blocks[Math.floor(n / 2)].el.getBoundingClientRect();
+    // Race your best: the points of this blast are already in the score. Did
+    // they take it past the best? The Best box is read here, before anything
+    // is written, for the confetti that will come from it.
+    const record = passesBest(best, score, passedBest);
+    const boxRect = record ? $("bkBestBox").getBoundingClientRect() : null;
+    const from = blocks.indexOf(origin) !== -1 ? origin : blocks[0];
+    const far = (b) => Math.abs(b.col - from.col) + Math.abs(b.row - from.row);
+    const step = n < 2 || reducedMotion() ? 0 : Math.min(bomb ? BOMB_STEP : RIPPLE_STEP, RIPPLE_MAX / (n - 1));
+    const spread = Math.round(step * (n - 1));   // when the last block starts to pop
+    UI.floatPoints(points, midRect, [mult > 1 && { kind: "mult", text: multLabel(mult) }, chaseTag(best, score)]);
+    if (!record) UI.burst(midRect, Math.min(12, 4 + n));
+    UI.haptic(n >= 8 ? [20, 30, 25] : 15);
+    // One banner a blast: a new best score comes before Huge or Mega blast.
+    // Its fanfare waits until the blocks above have landed (the thud is over
+    // a quarter of a second after they start to fall).
+    if (record) markRecord(boxRect, (260 + spread) / 1000 + 0.26);
+    else if (n >= 8) UI.banner(n >= 14 ? t("megaBlast") : t("hugeBlast"), "bomb");
+    if (n >= 8) UI.shake($("bkWrap"), 7);
+    if (!bomb) Sound.blast(n);       // a bomb has its own explosion, played when it was dropped
+    blocks.slice().sort((a, b) => far(a) - far(b)).forEach((b, i) => {
+      const wait = Math.round(step * i);
       b.el.classList.remove("pick");
+      if (wait) b.el.style.animationDelay = wait + "ms";
       b.el.classList.add("pop");
       grid[b.col][b.row] = null;
-      setTimeout(() => b.el.remove(), 320);
+      setTimeout(() => b.el.remove(), 320 + wait);
     });
-    blasted += blocks.length;
+    blasted += n;
     later(() => {
-      gravity();
+      if (gravity()) Sound.land();
       later(() => {
         let empty = true;
         eachBlock(() => { empty = false; });
         if (empty) {
           score += CLEAR_BONUS;
+          Sound.hush();     // a fanfare from this blast would land on the jingle; the bonus books its own below
+          // The bonus can be what passes the best. Nothing has been written
+          // yet in this step, so the Best box can be read here; the fanfare
+          // waits for the board-cleared jingle below.
+          if (passesBest(best, score, passedBest)) markRecord($("bkBestBox").getBoundingClientRect(), 0.95);
           $("bkHint").textContent = t("cleared", { n: CLEAR_BONUS });
           Sound.finish(true);
           for (let i = 0; i < 3; i++) addRow();
         }
         afterTurn();
       }, 300);
-    }, 260);
+    }, 260 + spread);
   }
 
+  /** The score has just passed the best this game started with: mark it, once a game (see UI.recordMoment). */
+  function markRecord(boxRect, soundAt) {
+    passedBest = true;
+    $("bkBest").textContent = score;     // from here on the Best box follows the score
+    UI.recordMoment($("bkBestBox"), boxRect, soundAt);
+  }
+
+  /** Drop every block into the gap below it. Returns true if any block moved. */
   function gravity() {
+    let moved = false;
     for (let c = 0; c < COLS; c++) {
       let to = 0;
       for (let r = 0; r < ROWS; r++) {
         const b = grid[c][r];
         if (!b) continue;
-        if (r !== to) { grid[c][to] = b; grid[c][r] = null; b.row = to; place(b); }
+        if (r !== to) { grid[c][to] = b; grid[c][r] = null; b.row = to; place(b); moved = true; }
         to++;
       }
     }
+    return moved;
   }
 
   /** Push every column up by one and fill the bottom row. Returns false when there is no room. */
@@ -5494,8 +6402,13 @@ const Blocks = (() => {
     setLive(false);
     cancelAnimationFrame(rafId);
     Music.setMode("home");
+    UI.setHeat(0);
     const newBest = score > best;
+    // Category stars: the game ran to its end, so its correct answers count.
+    // No line on this card (it has no room in landscape): the home card shows it.
+    Stars.commit();
     if (newBest) { best = score; progress.best.blocks = score; markProgressDirty(); flushProgress(); }
+    if (typeof Platform.blitzScore === "function") { try { Platform.blitzScore(score); } catch (e) {} }
     $("bkOverScore").textContent = score;
     $("bkOverBlasted").textContent = blasted;
     $("bkOverCorrect").textContent = correctCount;
@@ -5504,6 +6417,7 @@ const Blocks = (() => {
     $("bkOver").classList.add("show");
     UI.enter(document.querySelector(".bk-over-card"), { y: 30, scale: 0.9, duration: 380 });
     UI.haptic([40, 60, 40]);
+    Sound.hush();
     Sound.finish(score > 0);
     renderHud();
   }
@@ -5548,6 +6462,7 @@ const Blocks = (() => {
     Sound.init();
     Music.start();
     Music.setMode("quiz");
+    UI.setHeat(0);
     cats = shuffle(Object.keys(CATEGORIES)).slice(0, CATS_PER_GAME);
     board().innerHTML = '<div class="bk-dim"></div>';   // one overlay dims the board while a group is picked
     grid = Array.from({ length: COLS }, () => new Array(ROWS).fill(null));
@@ -5558,6 +6473,9 @@ const Blocks = (() => {
     picked = null; q = null; locked = true; busy = false; over = false;
     paused = false; autoPickMs = AUTO_PICK_MS;
     best = parseInt(progress.best.blocks, 10) || 0;
+    passedBest = false;
+    Stars.reset();
+    $("bkBestBox").classList.remove("record");
     $("bkOver").classList.remove("show");
     closeSheet();
     $("bkHint").textContent = t("bkHint");
@@ -5577,6 +6495,8 @@ const Blocks = (() => {
 
   function quit() {
     gen++;
+    // A best passed in mid-game was celebrated on the spot, so it is kept even if the game is left.
+    if (passedBest && score > best) { best = score; progress.best.blocks = score; markProgressDirty(); }
     clearInterval(idleTimer); idleTimer = null;
     resetIdle();
     setLive(false);
@@ -5586,6 +6506,8 @@ const Blocks = (() => {
     closeSheet(); unpick();
     $("bkOver").classList.remove("show");
     Music.setMode("home");
+    UI.setHeat(0);
+    Sound.hush();
     flushProgress();
     UI.refreshHome();
     UI.showScreen("home");
@@ -5602,12 +6524,13 @@ const Blocks = (() => {
       const map = { "1": 0, "2": 1, "3": 2, "4": 3, "a": 0, "b": 1, "c": 2, "d": 3 };
       const arrows = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] };
       if (k in map && q && !locked) { e.preventDefault(); answer(map[k]); }
-      else if ((e.key === "Enter" || e.key === " ") && over) { e.preventDefault(); start(); }
+      else if ((e.key === "Enter" || e.key === " ") && over) { e.preventDefault(); leaveFinished("blocks", start); }
       else if (k in arrows && !q && !over) { e.preventDefault(); moveFocus(arrows[k][0], arrows[k][1]); }
       else if (k === "b" && !q) { e.preventDefault(); toggleBomb(); }
       else if (e.key === "Escape") {
         e.preventDefault();
-        if (arming) toggleBomb(); else quit();
+        if (over) leaveFinished("blocks", quit);
+        else if (arming) toggleBomb(); else quit();
       }
       // Enter or Space on a focused block clicks it natively, which picks its group.
     },
@@ -5622,7 +6545,7 @@ const Blocks = (() => {
       if (isActive() && q && !locked) runTimer();
     },
     /** For tests: a snapshot of the board, bottom row first. */
-    debug: () => ({ cats, score, streak, riseEvery, sinceRise, over, busy, open: !!q, bombs, arming,
+    debug: () => ({ cats, score, best, passedBest, streak, riseEvery, sinceRise, over, busy, open: !!q, bombs, arming,
       lucky: picked ? !!picked.lucky : false, pickedCat: picked ? picked.cat : null,
       correctIndex: q ? q.correctIndex : -1, picked: picked ? picked.blocks.length : 0,
       rows: ROWS, grid: grid.map((col) => col.map((b) => (b ? b.cat : null))),
@@ -5638,6 +6561,27 @@ const Blocks = (() => {
         place(grid[c][r], true);
       }
       if (opts.sinceRise != null) { sinceRise = opts.sinceRise; renderHud(); }
+      if (opts.streak != null) { streak = opts.streak; renderHud(); }   // the next right answer is one more than this
+      // the best score this game is racing, as if it had been saved before the game began (0 for none)
+      if (opts.best != null) { best = opts.best; passedBest = false; $("bkBestBox").classList.remove("record"); renderHud(); }
+      // one connected group of exactly this many blocks, filling the rows from the bottom left
+      // (on a fresh board, up to its 35 blocks)
+      if (opts.group) {
+        const recolour = (b, cat) => {
+          b.cat = cat;
+          b.el.classList.remove("lucky");
+          b.el.style.setProperty("--c", BLOCK_COLORS[cat]);
+          b.el.innerHTML = icon(CATEGORIES[cat].icon);
+          place(b);
+        };
+        eachBlock((b) => {
+          if (b.row * COLS + b.col < opts.group) recolour(b, cats[0]);
+          else if (b.cat === cats[0]) recolour(b, cats[1 + (b.col + b.row) % (cats.length - 1)]);
+        });
+      }
+      // the open question's clock: it keeps running from here
+      if (opts.timeLeft != null && q && !locked) { timeLeft = opts.timeLeft; endsAt = performance.now() + timeLeft * 1000; }
+      if (opts.over) gameOver();     // the stack reached the top, without the dozen wrong answers that takes
       if (opts.clearColumn != null) {
         const c = opts.clearColumn;
         for (let r = 0; r < ROWS; r++) if (grid[c][r]) { grid[c][r].el.remove(); grid[c][r] = null; }
@@ -5736,6 +6680,14 @@ async function init() {
 
   UI.setMode(progress.mode, true);
   UI.applyLanguage();
+  if (typeof Platform.leaderboard === "function") {
+    const chip = $("bestChip");
+    chip.classList.add("lb");
+    chip.setAttribute("role", "button");
+    chip.setAttribute("tabindex", "0");
+    chip.setAttribute("aria-haspopup", "dialog");
+    chip.title = t("lbTitle");
+  }
 
   // Pause and resume on YouTube's terms, reusing the countdown handling the
   // hidden-tab path already uses.
@@ -5753,11 +6705,18 @@ function wireInput() {
   $("playBtn").addEventListener("click", () => UI.playSelected());
   $("dailyBtn").addEventListener("click", () => UI.openDaily());
   $("dailyClose").addEventListener("click", () => UI.closeDaily());
-  $("dailyPlay").addEventListener("click", () => { UI.closeDaily(); Game.start(true); });
+  // A server-run daily keeps the dialog open while today's first question loads.
+  $("dailyPlay").addEventListener("click", () => { if (!Platform.daily) UI.closeDaily(); Game.start(true); });
+  $("bestChip").addEventListener("click", () => { if (typeof Platform.leaderboard === "function") UI.openBoard(); });
+  $("lbClose").addEventListener("click", () => UI.closeBoard());
+  $("lbModal").addEventListener("click", (e) => { if (e.target === $("lbModal")) UI.closeBoard(); });
+  document.querySelectorAll(".lb-tab").forEach((b) => b.addEventListener("click", () => { Sound.click(); UI.showBoard(b.dataset.board); }));
+  $("lbLogin").addEventListener("click", () => { if (typeof Platform.login === "function") Platform.login(); });
   // A tap on the dimmed backdrop, outside the card, closes the dialog.
   $("dailyModal").addEventListener("click", (e) => { if (e.target === $("dailyModal")) UI.closeDaily(); });
   $("langBtn").addEventListener("click", () => UI.openLang());
   $("langClose").addEventListener("click", () => UI.closeLang());
+  $("privacyBtn").addEventListener("click", () => { if (typeof Platform.privacyOptions === "function") Platform.privacyOptions(); });
   $("langModal").addEventListener("click", (e) => { if (e.target === $("langModal")) UI.closeLang(); });
   document.querySelectorAll(".mode-tab").forEach((t) => {
     t.addEventListener("click", () => UI.setMode(t.dataset.mode));
@@ -5774,15 +6733,16 @@ function wireInput() {
     });
   });
   $("nextBtn").addEventListener("click", () => Game.next());
-  $("againBtn").addEventListener("click", () => Game.start());
-  $("homeBtn").addEventListener("click", () => Game.quitToHome());
+  const finishedKind = () => (state.daily ? "daily" : "quiz");
+  $("againBtn").addEventListener("click", () => leaveFinished(finishedKind(), () => Game.start()));
+  $("homeBtn").addEventListener("click", () => leaveFinished(finishedKind(), () => Game.quitToHome()));
   $("quitBtn").addEventListener("click", () => Game.quitToHome());
   $("muteBtn").addEventListener("click", toggleMute);
   $("muteBtn2").addEventListener("click", toggleMute);
   $("musicBtn").addEventListener("click", toggleMusic);
   $("bkQuit").addEventListener("click", () => Blocks.quit());
-  $("bkHome").addEventListener("click", () => Blocks.quit());
-  $("bkAgain").addEventListener("click", () => Blocks.start());
+  $("bkHome").addEventListener("click", () => leaveFinished("blocks", () => Blocks.quit()));
+  $("bkAgain").addEventListener("click", () => leaveFinished("blocks", () => Blocks.start()));
   $("bkBomb").addEventListener("click", () => Blocks.toggleBomb());
   window.addEventListener("resize", () => { if (Blocks.isActive()) Blocks.layout(); else UI.fitTeasers(); });
 
@@ -5797,17 +6757,24 @@ function wireInput() {
       if (e.key === "Escape") { e.preventDefault(); UI.closeLang(); }
       return;
     }
+    if (UI.isBoardOpen()) {
+      if (e.key === "Escape") { e.preventDefault(); UI.closeBoard(); }
+      return;
+    }
     if (UI.isDailyOpen()) {
       // The dialog's own buttons handle Enter and Space; Escape closes it.
       if (e.key === "Escape") { e.preventDefault(); UI.closeDaily(); }
       return;
     }
     if (Blocks.isActive()) { Blocks.key(e); return; }
+    if ((e.key === "Enter" || e.key === " ") && document.activeElement === $("bestChip") && $("bestChip").classList.contains("lb")) {
+      e.preventDefault(); UI.openBoard(); return;
+    }
     if (!$("quiz").classList.contains("active")) {
       if ((e.key === "Enter" || e.key === " ") && $("home").classList.contains("active")) {
         e.preventDefault(); UI.playSelected();
       } else if (e.key === "Escape" && $("results").classList.contains("active")) {
-        e.preventDefault(); Game.quitToHome();
+        e.preventDefault(); leaveFinished(state.daily ? "daily" : "quiz", () => Game.quitToHome());
       }
       return;
     }
@@ -5843,7 +6810,39 @@ if (/[?&]debug\b/.test(location.search)) {
     correct() { Game.answer(state.round[state.index].correctIndex); },
     wrong() { Game.answer((state.round[state.index].correctIndex + 1) % 4); },
     next() { Game.next(); },
-    streak(n) { state.streak = n; },
+    streak(n) { state.streak = n; UI.setHeat(heatOf(n)); },   // as if n answers in a row had just landed
+    /** The best score the open quiz round is racing, as if it had been saved
+        before the round began (0 for none). Not for a Daily Challenge. */
+    best(n) {
+      state.bestAtStart = state.daily ? 0 : n;
+      state.passedBest = false;
+      $("scoreBox").classList.remove("record");
+    },
+    /** Put the open question's clock at `secs` left; it keeps running from there. */
+    clock(secs) {
+      if (state.locked) return;
+      state.endsAt = performance.now() + secs * 1000;
+      state.timeLeft = secs;
+      UI.setTimerDisplay(secs);
+    },
+    /** Make a question of the round golden: the open one, or the one `ahead`
+        places on (1 = the next). Redraws the ticks, and the open question if
+        it is still unanswered, without the arrival sound. */
+    golden(ahead) {
+      const i = state.index + (ahead || 0);
+      if (i < 0 || i >= state.round.length) return;
+      state.golden.add(i);
+      UI.renderGoldTicks();
+      if (i === state.index && !state.locked) UI.renderQuestion();
+    },
+    /** Make this round an ordinary one, with no golden questions: for tests of
+        other things that need every question to score and look the same. */
+    noGolden() {
+      const open = isGolden();
+      state.golden.clear();
+      UI.renderGoldTicks();
+      if (open && !state.locked) UI.renderQuestion();
+    },
     results() { Game.end(); },
     startBlocks() { Blocks.start(); },
     pickBlocks() { document.querySelector("#bkBoard .bk-block").click(); },
