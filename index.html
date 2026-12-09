@@ -1045,11 +1045,28 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
   background:radial-gradient(ellipse 80% 75% at 50% 50%,rgba(246,54,91,0) 62%,rgba(246,54,91,.5) 100%);transition:opacity .25s ease}
 #quiz.urgent::after{opacity:1;animation:urgentGlow .5s ease-in-out infinite alternate}
 @keyframes urgentGlow{from{opacity:.45}to{opacity:1}}
+/* Heat: a gold glow at the screen edges that steps up with the streak (3, 5, 7
+   and 10 in a row). Levels 1 to 3 are fixed opacities, so nothing animates for
+   minutes on end; only the top level pulses, and only its opacity. */
+#quiz::before,#blocks::before{content:"";position:fixed;inset:0;z-index:42;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse 82% 78% at 50% 50%,rgba(254,196,28,0) 64%,rgba(254,196,28,.6) 100%);transition:opacity .35s ease}
+#quiz[data-heat="1"]::before,#blocks[data-heat="1"]::before{opacity:.35}
+#quiz[data-heat="2"]::before,#blocks[data-heat="2"]::before{opacity:.6}
+#quiz[data-heat="3"]::before,#blocks[data-heat="3"]::before{opacity:.85}
+#quiz[data-heat="4"]::before,#blocks[data-heat="4"]::before{opacity:1;animation:heatPulse .7s ease-in-out infinite alternate;
+  background:radial-gradient(ellipse 80% 76% at 50% 50%,rgba(255,122,26,0) 60%,rgba(255,122,26,.7) 100%)}
+@keyframes heatPulse{from{opacity:.55}to{opacity:1}}
+/* the flame in the streak box grows with the heat: up and to the left, away from the number */
+#streakBox .ico,#bkStreakBox .ico{transform-origin:90% 62%;transition:transform .3s cubic-bezier(.2,1.4,.4,1)}
+#quiz[data-heat="1"] #streakBox .ico,#blocks[data-heat="1"] #bkStreakBox .ico{transform:scale(1.1)}
+#quiz[data-heat="2"] #streakBox .ico,#blocks[data-heat="2"] #bkStreakBox .ico{transform:scale(1.2)}
+#quiz[data-heat="3"] #streakBox .ico,#blocks[data-heat="3"] #bkStreakBox .ico{transform:scale(1.3)}
+#quiz[data-heat="4"] #streakBox .ico,#blocks[data-heat="4"] #bkStreakBox .ico{transform:scale(1.42)}
 .float-pts{display:flex;flex-direction:column;align-items:center;line-height:1}
 .float-pts .fast-tag{margin-top:2px;font-size:.62em;letter-spacing:1px;color:#fff;background:var(--red);
   border:2px solid var(--ink);border-radius:999px;padding:1px 7px 0;text-shadow:none}
 @media (prefers-reduced-motion:reduce){
-  .fx-banner,.fx-flash,#quiz::after{display:none}
+  .fx-banner,.fx-flash,#quiz::after,#quiz::before,#blocks::before{display:none}
 }
 
 /* Translated labels run longer than "Score" and "Streak": less padding and
@@ -1252,7 +1269,7 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
   </section>
 
   <!-- ============================ QUIZ ============================ -->
-  <section id="quiz" class="screen" aria-label="Quiz" data-i18n-attr="aria-label=tabQuiz">
+  <section id="quiz" class="screen" data-heat="0" aria-label="Quiz" data-i18n-attr="aria-label=tabQuiz">
     <div class="hud">
       <div class="hud-stat"><span class="lab" data-i18n="score">Score</span><span class="val" id="scoreVal">0</span></div>
       <div class="hud-stat"><span class="lab" data-i18n="question">Question</span><span class="val" id="qNum">1/10</span></div>
@@ -1324,7 +1341,7 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
   </section>
 
   <!-- ========================= BLOCK BLITZ ========================= -->
-  <section id="blocks" class="screen" aria-label="Block Blitz">
+  <section id="blocks" class="screen" data-heat="0" aria-label="Block Blitz">
     <div class="hud">
       <div class="hud-stat"><span class="lab" data-i18n="score">Score</span><span class="val" id="bkScore">0</span></div>
       <div class="hud-stat"><span class="lab" data-i18n="bestShort">Best</span><span class="val" id="bkBest">0</span></div>
@@ -3388,8 +3405,15 @@ const Platform = (typeof window !== "undefined" && window.BrainBlastPlatform) ||
 /* ================================================================
    3. AUDIO — Web Audio API, created lazily on first user gesture
    ================================================================ */
+/** Heat follows the streak: 0 below 3 in a row, then 1 at 3, 2 at 5, 3 at 7, 4 at 10. */
+function heatOf(streak) {
+  return streak >= 10 ? 4 : streak >= 7 ? 3 : streak >= 5 ? 2 : streak >= 3 ? 1 : 0;
+}
+
 const Sound = (() => {
   let ctx = null, master = null, muted = false, platformAudio = true;
+  const CORRECT_BASE = [523.25, 659.25, 783.99, 1046.5];     // C5 E5 G5 C6
+  const CORRECT_SCALE = [0, 2, 4, 5, 7, 9, 11, 12];          // semitones up, per answer in a row
 
   /** Silent if the player muted us, or if YouTube has muted the Playable. */
   function silent() { return muted || !platformAudio; }
@@ -3424,9 +3448,9 @@ const Sound = (() => {
     osc.start(t); osc.stop(t + dur + 0.03);
   }
 
-  function sweep(from, to, dur, type, vol) {
+  function sweep(from, to, dur, type, vol, start) {
     if (!ctx || silent()) return;
-    const t = ctx.currentTime;
+    const t = ctx.currentTime + (start || 0);
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = type || "sawtooth";
@@ -3456,10 +3480,30 @@ const Sound = (() => {
       applyGain();
     },
     click()   { tone(520, 0, 0.07, "triangle", 0.18); },
+    /** The arpeggio climbs a major scale, one step per answer in a row, and
+        stops one octave up: past that it would turn shrill on a phone speaker.
+        From five in a row a quiet shimmer rings on the top note. */
     correct(streak) {
-      const base = [523.25, 659.25, 783.99, 1046.5];
-      const lift = Math.min(4, Math.max(0, (streak || 1) - 1)) * 0.03;
-      base.forEach((f, i) => tone(f * (1 + lift), i * 0.075, 0.28, "triangle", 0.26));
+      const n = Math.max(1, streak || 1);
+      const semis = CORRECT_SCALE[Math.min(CORRECT_SCALE.length - 1, n - 1)];
+      const ratio = Math.pow(2, semis / 12);
+      const gap = 0.075 - 0.005 * heatOf(n);          // a touch quicker as the heat rises
+      // Higher notes carry further and the quicker ones overlap more, so they
+      // are eased off: the loudest moment stays where the plain arpeggio's is.
+      const vol = 0.26 * (1 - 0.25 * semis / 12);
+      CORRECT_BASE.forEach((f, i) => tone(f * ratio, i * gap, 0.28, "triangle", vol));
+      if (n >= 5) {
+        const top = CORRECT_BASE[3] * ratio;
+        tone(top * 0.996, 3 * gap, 0.42, "sine", 0.045);     // a few Hz flat of the top note: the two beat
+        tone(top, 4 * gap + 0.05, 0.2, "sine", 0.1);
+        tone(top, 4 * gap + 0.14, 0.2, "sine", 0.055);
+      }
+    },
+    /** A falling power-down after the buzzer, when a streak of three or more breaks. */
+    streakLost() {
+      const at = 0.34;
+      [659.25, 523.25, 392, 293.66].forEach((f, i) => tone(f, at + i * 0.08, 0.18, "triangle", 0.15));
+      sweep(520, 150, 0.42, "sine", 0.1, at);
     },
     wrong()   { sweep(320, 90, 0.42, "sawtooth", 0.2); tone(148, 0, 0.3, "square", 0.12); },
     timeout() { tone(392, 0, 0.18, "square", 0.16); tone(294, 0.16, 0.34, "square", 0.16); },
@@ -3534,6 +3578,7 @@ const Music = (() => {
   let wanted = false;     // started by a gesture; pause/resume keeps this
   let mode = "home";      // "home" | "quiz"
   let nextTime = 0, step = 0, pass = 0;
+  let heat = 0;           // 0-4, from the player's streak; only heard during a round
 
   function setup(g) {
     if (bus) return;
@@ -3615,6 +3660,7 @@ const Music = (() => {
   /** Book everything that sounds on one sixteenth of the loop. */
   function playStep(ctx, s, t) {
     const b = Math.floor(s / 16), pos = s % 16, bar = BARS[b];
+    const hot = mode === "quiz" ? heat : 0;
 
     // Bass: an octave bounce on the eighths.
     if (pos % 2 === 0) {
@@ -3626,9 +3672,13 @@ const Music = (() => {
     if (pos % 4 === 2) bar.chord.forEach((n) => note(ctx, "triangle", hz(n), t, STEP * 1.2, 0.045));
 
     // The hook on even passes, a soft arpeggio on odd ones.
-    if (pass % 2 === 0) {
+    // At full heat the hook plays on every pass, doubled an octave up.
+    if (pass % 2 === 0 || hot >= 4) {
       const h = HOOK_AT[b][pos];
-      if (h) note(ctx, "triangle", hz(h[0]), t, STEP * h[1] * 0.95, 0.09, 0, true);
+      if (h) {
+        note(ctx, "triangle", hz(h[0]), t, STEP * h[1] * 0.95, 0.09, 0, true);
+        if (hot >= 4) note(ctx, "sine", hz(h[0] + 12), t, STEP * h[1] * 0.95, 0.04, 0, true);
+      }
     } else if (pos % 2 === 0) {
       note(ctx, "sine", hz(bar.chord[(pos / 2) % 3] + 12), t, STEP * 1.5, 0.05);
     }
@@ -3638,6 +3688,11 @@ const Music = (() => {
       if (pos === 0 || pos === 8 || pos === 10) kick(ctx, t);
       if (pos === 4 || pos === 12) hit(ctx, t, 0.12, 0.14, "bandpass", 1800);
       if (pos % 2 === 0) hit(ctx, t, 0.03, 0.07, "highpass", 7000);
+      // Heat adds a layer per level: sixteenth hats, a kick on every beat,
+      // then a driving bass octave. (The tempo follows it too, in tick().)
+      if (hot >= 1 && pos % 2 === 1) hit(ctx, t, 0.02, 0.04, "highpass", 9000);
+      if (hot >= 2 && (pos === 4 || pos === 12)) kick(ctx, t);
+      if (hot >= 3 && pos % 4 === 0) note(ctx, "sawtooth", hz(bar.root + 24), t, STEP * 0.9, 0.03, 1400);
     }
   }
 
@@ -3651,7 +3706,9 @@ const Music = (() => {
     while (nextTime < ctx.currentTime + SCHEDULE_AHEAD) {
       // Muted or switched off: keep the clock moving but book nothing.
       if (enabled && Sound.isAudible()) playStep(ctx, step, nextTime);
-      nextTime += STEP;
+      // Heat quickens the pulse: only this gap between steps changes, so it
+      // applies from the next sixteenth. Note lengths stay on the constant STEP.
+      nextTime += mode === "quiz" && heat ? 60 / (BPM + 3 * heat) / 4 : STEP;
       step = (step + 1) % LOOP_STEPS;
       if (step === 0) pass++;
     }
@@ -3686,7 +3743,12 @@ const Music = (() => {
       if (bus && g) bus.gain.setTargetAtTime(enabled ? LEVEL : 0, g.ctx.currentTime, 0.05);
     },
     /** "home" plays without drums; "quiz" brings the kit in. Applies from the next sixteenth. */
-    setMode(m) { mode = m === "quiz" ? "quiz" : "home"; }
+    setMode(m) { mode = m === "quiz" ? "quiz" : "home"; },
+    /** The one intensity control: 0 is the base groove, 4 the full mix. Heard
+        only in "quiz" mode; each level adds a layer and 3 BPM. Set through
+        UI.setHeat, which keeps the screen glow in step. */
+    setHeat(n) { heat = Math.max(0, Math.min(4, Math.round(Number(n)) || 0)); },
+    getHeat: () => heat
   };
 })();
 
@@ -4600,6 +4662,18 @@ const UI = {
     UI.setProgress(answered / state.round.length);
   },
 
+  /** Heat level 0-4 (see heatOf): the edge glow and flame size on both game
+      screens, and the music's intensity. The attribute is written only when
+      the level changes, so a steady streak costs no style work. */
+  setHeat(n) {
+    const level = Math.max(0, Math.min(4, Math.round(Number(n)) || 0));
+    Music.setHeat(level);
+    if (level === (UI._heat || 0)) return;
+    UI._heat = level;
+    $("quiz").dataset.heat = level;
+    $("blocks").dataset.heat = level;
+  },
+
   /** Progress slides with a transform (compositor only); width would relayout every frame of the transition. */
   setProgress(frac) {
     const fill = $("progFill");
@@ -5069,6 +5143,7 @@ const Game = {
     state.bestStreak = 0;
     state.results = [];
     state.locked = false;
+    UI.setHeat(0);
 
     $("scoreVal").textContent = "0";
     UI.setProgress(0);
@@ -5148,6 +5223,7 @@ const Game = {
       UI.revealAnswers(idx, q.correctIndex);
       const fast = TIME_LIMIT - timeLeft <= 3;
       if (rect) { UI.floatPoints(points, rect, fast); UI.burst(rect); }
+      UI.setHeat(heatOf(state.streak));
       UI.animateScore();
       UI.bump($("streakBox"), 1.12);
       UI.haptic(12);
@@ -5160,9 +5236,12 @@ const Game = {
       if (streakBonus > 0) parts.push(t("ptsStreak", { n: streakBonus }));
       UI.showFeedback("correct", points, parts.join(" · ") + " — " + q.explanation);
     } else {
+      const lostStreak = state.streak >= 3;
       state.streak = 0;
       Sound.wrong();
+      if (lostStreak) Sound.streakLost();
       UI.revealAnswers(idx, q.correctIndex);
+      UI.setHeat(0);
       UI.flash("bad");
       UI.haptic([30, 50, 30]);
       const correctText = q.options[q.correctIndex].text;
@@ -5181,11 +5260,14 @@ const Game = {
     Game.stopTimer();
 
     const q = state.round[state.index];
+    const lostStreak = state.streak >= 3;
     state.streak = 0;
     state.timeLeft = 0;
     UI.setTimerDisplay(0);
     $("quiz").classList.remove("urgent");
+    UI.setHeat(0);
     Sound.timeout();
+    if (lostStreak) Sound.streakLost();
     UI.revealAnswers(-1, q.correctIndex);
     UI.flash("bad");
     UI.shake(document.querySelector("#quiz .q-card"), 5);
@@ -5223,6 +5305,7 @@ const Game = {
     }
 
     Music.setMode("home");
+    UI.setHeat(0);
     // The home grid is rebuilt when the player goes back to it (quitToHome),
     // not here: rebuilding it while the results screen opens cost a long frame.
     UI.renderResults(newBest);
@@ -5260,6 +5343,7 @@ const Game = {
     state.locked = true;
     Sound.click();
     Music.setMode("home");
+    UI.setHeat(0);
     UI.refreshHome();
     UI.showScreen("home");
   }
@@ -5558,15 +5642,19 @@ const Blocks = (() => {
         fb.textContent += " · " + t("bombEarned");
       }
       Sound.correct(streak);
+      UI.setHeat(heatOf(streak));
       // Every 8 correct answers the automatic rise comes one answer sooner, down to every 2.
       if (correctCount % 8 === 0) riseEvery = Math.max(2, riseEvery - 1);
       renderHud();
       later(() => { closeSheet(); later(() => blast(points), 180); }, 750);
     } else {
+      const lostStreak = streak >= 3;
       streak = 0;
       fb.className = "bk-fb bad";
       fb.textContent = (idx === -1 ? t("timeUp") + " " : t("notQuite") + ". ") + t("itIs", { a: q.options[q.correctIndex].text });
       idx === -1 ? Sound.timeout() : Sound.wrong();
+      if (lostStreak) Sound.streakLost();
+      UI.setHeat(0);
       renderHud();
       later(() => {
         closeSheet();
@@ -5757,6 +5845,7 @@ const Blocks = (() => {
     setLive(false);
     cancelAnimationFrame(rafId);
     Music.setMode("home");
+    UI.setHeat(0);
     const newBest = score > best;
     if (newBest) { best = score; progress.best.blocks = score; markProgressDirty(); flushProgress(); }
     if (typeof Platform.blitzScore === "function") { try { Platform.blitzScore(score); } catch (e) {} }
@@ -5812,6 +5901,7 @@ const Blocks = (() => {
     Sound.init();
     Music.start();
     Music.setMode("quiz");
+    UI.setHeat(0);
     cats = shuffle(Object.keys(CATEGORIES)).slice(0, CATS_PER_GAME);
     board().innerHTML = '<div class="bk-dim"></div>';   // one overlay dims the board while a group is picked
     grid = Array.from({ length: COLS }, () => new Array(ROWS).fill(null));
@@ -5850,6 +5940,7 @@ const Blocks = (() => {
     closeSheet(); unpick();
     $("bkOver").classList.remove("show");
     Music.setMode("home");
+    UI.setHeat(0);
     flushProgress();
     UI.refreshHome();
     UI.showScreen("home");
@@ -6131,7 +6222,7 @@ if (/[?&]debug\b/.test(location.search)) {
     correct() { Game.answer(state.round[state.index].correctIndex); },
     wrong() { Game.answer((state.round[state.index].correctIndex + 1) % 4); },
     next() { Game.next(); },
-    streak(n) { state.streak = n; },
+    streak(n) { state.streak = n; UI.setHeat(heatOf(n)); },   // as if n answers in a row had just landed
     results() { Game.end(); },
     startBlocks() { Blocks.start(); },
     pickBlocks() { document.querySelector("#bkBoard .bk-block").click(); },
