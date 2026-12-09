@@ -3428,6 +3428,9 @@ const Sound = (() => {
   const CORRECT_BASE = [523.25, 659.25, 783.99, 1046.5];     // C5 E5 G5 C6
   const CORRECT_SCALE = [0, 2, 4, 5, 7, 9, 11, 12];          // semitones up, per answer in a row
   const TICK_HZ = [0, 1319, 1175, 1047, 988, 880];           // by whole seconds left: A5 at 5 s up to E6 at 1 s
+  const BLAST_SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];   // semitones over A4, a pentatonic run: one note a block
+  const BLAST_GAP = 0.03;                                    // seconds between those notes; much closer and they blur into one
+  let rumbling = null;                                       // the gain of a rumble still sounding, so it can be cut short
 
   /** Silent if the player muted us, or if YouTube has muted the Playable. */
   function silent() { return muted || !platformAudio; }
@@ -3533,6 +3536,49 @@ const Sound = (() => {
     clutch() {
       sweep(330, 1760, 0.16, "square", 0.07);
       sweep(660, 2093, 0.13, "triangle", 0.12, 0.09);
+    },
+    /** A Block Blitz blast: one short note per block, climbing from A4, so a
+        bigger group runs higher and for longer. Twelve notes at most (the top
+        one is B6, under the answer sound's ceiling). A group of eight or more
+        also lands on a thump. Nothing here, or in the two sounds below, goes
+        under 140 Hz: a phone speaker plays nothing lower. */
+    blast(n) {
+      const notes = Math.min(Math.max(1, Math.floor(n) || 1), BLAST_SCALE.length);
+      for (let i = 0; i < notes; i++) {
+        tone(440 * Math.pow(2, BLAST_SCALE[i] / 12), i * BLAST_GAP, 0.08, "square", 0.12 - 0.003 * i);
+      }
+      if (n >= 8) sweep(330, 140, 0.24, "triangle", 0.16);
+    },
+    /** A soft thud as the blocks above a blast land. They take about 0.14 s to fall. */
+    land() { sweep(233, 140, 0.11, "triangle", 0.16, 0.14); },
+    /** After a wrong answer in Block Blitz: a rumble that swells and climbs
+        while the right answer is shown, and stops as the penalty row pushes
+        in 1.9 s after the answer. It starts once the buzzer has had its say.
+        Two sawtooths a few Hz apart, so they beat faster as they rise. */
+    rumble() {
+      if (!ctx || silent()) return;
+      const t = ctx.currentTime + 0.55, dur = 1.3;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.05, t + dur - 0.08);
+      gain.gain.linearRampToValueAtTime(0, t + dur);
+      gain.connect(master);
+      [[140, 220], [147, 247]].forEach(([from, to]) => {
+        const osc = ctx.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(from, t);
+        osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+        osc.connect(gain);
+        osc.start(t); osc.stop(t + dur + 0.03);
+      });
+      rumbling = gain;
+    },
+    /** Cut the rumble short: the player left before its row arrived. */
+    hush() {
+      if (!rumbling || !ctx) return;
+      rumbling.gain.cancelScheduledValues(ctx.currentTime);
+      rumbling.gain.setValueAtTime(0, ctx.currentTime);
+      rumbling = null;
     },
     start()   { [392, 523.25, 659.25].forEach((f, i) => tone(f, i * 0.08, 0.24, "triangle", 0.22)); },
     finish(good) {
@@ -5456,6 +5502,16 @@ const Blocks = (() => {
   const LUCKY = "lucky";           // the wild block's "category"
   const LUCKY_CHANCE = 0.3;        // chance that a rising row carries one (never two on the board)
   const BOMB_EVERY = 5, MAX_BOMBS = 3, BOMB_POINTS = 20;
+  /* A right answer, step by step: the sheet stays up for ANSWER_HOLD, takes
+     180 ms to drop, the group pops as a ripple (each block 300 ms, the last one
+     starting up to RIPPLE_MAX late), the blocks above fall 260 ms after that
+     last pop starts, and the turn ends 300 ms later. At most
+     460 + 180 + 180 + 260 + 300 = 1380 ms; before the ripple the hold was 750
+     and the whole turn 1490. Keep it at or under that. */
+  const ANSWER_HOLD = 460;
+  const RIPPLE_STEP = 30;          // ms between one block's pop and the next: the gap between the notes of Sound.blast
+  const RIPPLE_MAX = 180;          // a big group takes smaller steps, so its last block starts no later than this
+  const BOMB_STEP = 16;            // a bombed row goes faster; it has no notes to keep time with
 
   let grid = [];                   // grid[col][row] = block | null; row 0 is the bottom
   let cats = [];
@@ -5585,7 +5641,7 @@ const Blocks = (() => {
     resetIdle();
     setLive(false);
     Sound.init();
-    if (arming) { bombRow(block.row); return; }
+    if (arming) { bombRow(block); return; }
     let cat = block.cat, blocks;
     if (cat === LUCKY) {
       // The wild block: a random category on the board, and every block of it.
@@ -5598,7 +5654,7 @@ const Blocks = (() => {
     } else {
       blocks = groupAt(block);
     }
-    picked = { cat, blocks, lucky: block.cat === LUCKY };
+    picked = { cat, blocks, lucky: block.cat === LUCKY, origin: block };   // the blast ripples out from the tapped block
     blocks.forEach((b) => b.el.classList.add("pick"));
     board().classList.add("choosing");
     Sound.click();
@@ -5616,7 +5672,8 @@ const Blocks = (() => {
     renderHud();
   }
 
-  function bombRow(row) {
+  function bombRow(target) {
+    const row = target.row;
     arming = false;
     board().classList.remove("arming");
     bombs--;
@@ -5624,7 +5681,7 @@ const Blocks = (() => {
     for (let c = 0; c < COLS; c++) if (grid[c][row]) blocks.push(grid[c][row]);
     const points = blocks.length * BOMB_POINTS;
     score += points;
-    picked = { cat: null, blocks };
+    picked = { cat: null, blocks, origin: target, bomb: true };
     $("bkHint").textContent = t("boom", { n: points });
     Sound.wrong();   // the low sweep doubles as an explosion
     renderHud();
@@ -5633,6 +5690,10 @@ const Blocks = (() => {
 
   function multiplier(s) { return 1 + 0.25 * Math.min(Math.max(s - 1, 0), 4); }
   function worth(n, s) { return Math.round(n * n * 10 * multiplier(s)); }
+  /** The multiplier as the floating points show it: "x1.5", or "x1,5" where the language writes it so. */
+  function multLabel(m) {
+    try { return "x" + m.toLocaleString(I18n.code()); } catch (e) { return "x" + m; }
+  }
 
   function openQuestion(cat, n) {
     const seen = loadSeen();
@@ -5713,7 +5774,8 @@ const Blocks = (() => {
       // Every 8 correct answers the automatic rise comes one answer sooner, down to every 2.
       if (correctCount % 8 === 0) riseEvery = Math.max(2, riseEvery - 1);
       renderHud();
-      later(() => { closeSheet(); later(() => blast(points), 180); }, 750);
+      const mult = multiplier(streak);
+      later(() => { closeSheet(); later(() => blast(points, mult), 180); }, ANSWER_HOLD);
     } else {
       const lostStreak = streak >= 3;
       streak = 0;
@@ -5721,6 +5783,7 @@ const Blocks = (() => {
       fb.textContent = (idx === -1 ? t("timeUp") + " " : t("notQuite") + ". ") + t("itIs", { a: q.options[q.correctIndex].text });
       idx === -1 ? Sound.timeout() : Sound.wrong();
       if (lostStreak) Sound.streakLost();
+      Sound.rumble();                // the penalty row is heard coming
       UI.setHeat(0);
       renderHud();
       later(() => {
@@ -5813,27 +5876,44 @@ const Blocks = (() => {
   }
 
   /* ---------- board changes ---------- */
-  function blast(points) {
+  /**
+   * Blast the picked blocks. `mult` is the streak multiplier already inside
+   * `points`, shown as a chip when it is over 1; a bomb passes none.
+   *
+   * The blocks pop as a ripple from the tapped block: nearest first, each one
+   * a step after the last, in time with the notes of Sound.blast. The delay is
+   * an animation-delay on the pop that was already there, so nothing new is
+   * animated. With reduced motion they all go at once, as before.
+   */
+  function blast(points, mult) {
     busy = true;
-    const blocks = picked.blocks;
+    const { blocks, origin, bomb } = picked;
     picked = null;
-    const midRect = blocks[Math.floor(blocks.length / 2)].el.getBoundingClientRect();
-    UI.floatPoints(points, midRect);
-    UI.burst(midRect, Math.min(12, 4 + blocks.length));
-    UI.haptic(blocks.length >= 8 ? [20, 30, 25] : 15);
-    if (blocks.length >= 8) {
-      UI.banner(blocks.length >= 14 ? t("megaBlast") : t("hugeBlast"), "bomb");
+    const n = blocks.length;
+    const midRect = blocks[Math.floor(n / 2)].el.getBoundingClientRect();
+    UI.floatPoints(points, midRect, [mult > 1 && { kind: "mult", text: multLabel(mult) }]);
+    UI.burst(midRect, Math.min(12, 4 + n));
+    UI.haptic(n >= 8 ? [20, 30, 25] : 15);
+    if (n >= 8) {
+      UI.banner(n >= 14 ? t("megaBlast") : t("hugeBlast"), "bomb");
       UI.shake($("bkWrap"), 7);
     }
-    blocks.forEach((b) => {
+    if (!bomb) Sound.blast(n);       // a bomb has its own explosion, played when it was dropped
+    const from = blocks.indexOf(origin) !== -1 ? origin : blocks[0];
+    const far = (b) => Math.abs(b.col - from.col) + Math.abs(b.row - from.row);
+    const step = n < 2 || reducedMotion() ? 0 : Math.min(bomb ? BOMB_STEP : RIPPLE_STEP, RIPPLE_MAX / (n - 1));
+    const spread = Math.round(step * (n - 1));   // when the last block starts to pop
+    blocks.slice().sort((a, b) => far(a) - far(b)).forEach((b, i) => {
+      const wait = Math.round(step * i);
       b.el.classList.remove("pick");
+      if (wait) b.el.style.animationDelay = wait + "ms";
       b.el.classList.add("pop");
       grid[b.col][b.row] = null;
-      setTimeout(() => b.el.remove(), 320);
+      setTimeout(() => b.el.remove(), 320 + wait);
     });
-    blasted += blocks.length;
+    blasted += n;
     later(() => {
-      gravity();
+      if (gravity()) Sound.land();
       later(() => {
         let empty = true;
         eachBlock(() => { empty = false; });
@@ -5845,19 +5925,22 @@ const Blocks = (() => {
         }
         afterTurn();
       }, 300);
-    }, 260);
+    }, 260 + spread);
   }
 
+  /** Drop every block into the gap below it. Returns true if any block moved. */
   function gravity() {
+    let moved = false;
     for (let c = 0; c < COLS; c++) {
       let to = 0;
       for (let r = 0; r < ROWS; r++) {
         const b = grid[c][r];
         if (!b) continue;
-        if (r !== to) { grid[c][to] = b; grid[c][r] = null; b.row = to; place(b); }
+        if (r !== to) { grid[c][to] = b; grid[c][r] = null; b.row = to; place(b); moved = true; }
         to++;
       }
     }
+    return moved;
   }
 
   /** Push every column up by one and fill the bottom row. Returns false when there is no room. */
@@ -6008,6 +6091,7 @@ const Blocks = (() => {
     $("bkOver").classList.remove("show");
     Music.setMode("home");
     UI.setHeat(0);
+    Sound.hush();
     flushProgress();
     UI.refreshHome();
     UI.showScreen("home");
@@ -6061,6 +6145,22 @@ const Blocks = (() => {
         place(grid[c][r], true);
       }
       if (opts.sinceRise != null) { sinceRise = opts.sinceRise; renderHud(); }
+      if (opts.streak != null) { streak = opts.streak; renderHud(); }   // the next right answer is one more than this
+      // one connected group of exactly this many blocks, filling the rows from the bottom left
+      // (on a fresh board, up to its 35 blocks)
+      if (opts.group) {
+        const recolour = (b, cat) => {
+          b.cat = cat;
+          b.el.classList.remove("lucky");
+          b.el.style.setProperty("--c", BLOCK_COLORS[cat]);
+          b.el.innerHTML = icon(CATEGORIES[cat].icon);
+          place(b);
+        };
+        eachBlock((b) => {
+          if (b.row * COLS + b.col < opts.group) recolour(b, cats[0]);
+          else if (b.cat === cats[0]) recolour(b, cats[1 + (b.col + b.row) % (cats.length - 1)]);
+        });
+      }
       // the open question's clock: it keeps running from here
       if (opts.timeLeft != null && q && !locked) { timeLeft = opts.timeLeft; endsAt = performance.now() + timeLeft * 1000; }
       if (opts.clearColumn != null) {

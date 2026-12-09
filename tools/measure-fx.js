@@ -37,7 +37,9 @@ const SCENARIOS = [
   { name: "results reveal",     setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.correct(); }); }, fire: "__dbg.results()" },
   { name: "blocks: idle board", setup: async (p) => { await p.evaluate(() => __dbg.startBlocks()); }, fire: "" },
   { name: "blocks: pick group", setup: async (p) => { await p.evaluate(() => __dbg.startBlocks()); }, fire: "__dbg.pickBlocks()" },
-  { name: "blocks: blast",      setup: async (p) => { await p.evaluate(() => { __dbg.startBlocks(); __dbg.pickBlocks(); }); }, fire: "__dbg.blastBlocks()" }
+  { name: "blocks: blast",      setup: async (p) => { await p.evaluate(() => { __dbg.startBlocks(); __dbg.pickBlocks(); }); }, fire: "__dbg.blastBlocks()" },
+  // The biggest ripple: 12 blocks pop one after another, with the Huge Blast banner and the shake.
+  { name: "blocks: blast of 12", setup: async (p) => { await p.evaluate(() => { __dbg.startBlocks(); Blocks.testSetup({ group: 12 }); __dbg.pickBlocks(); }); }, fire: "__dbg.blastBlocks()" }
 ];
 
 async function measure(browser, rate, sc) {

@@ -7,6 +7,10 @@
  *   countdown   the bolt badge while FAST is on offer, ticks that climb over
  *               the last five seconds, CLUTCH for a last-second right answer,
  *               and the chips under the floating points (at most two)
+ *   blast       Block Blitz: the group pops as a ripple from the tapped block,
+ *               with a run of notes that grows with the group, a thud as the
+ *               blocks land, a rumble before a penalty row, and the streak
+ *               multiplier as a chip on the points
  *
  * Nothing here can listen, so sound is checked at the source: which
  * oscillators were created, and at what frequencies.
@@ -516,10 +520,246 @@ async function countdown(browser) {
   await calm.context().close();
 }
 
+/* ----------------------------------------------------------------- blast */
+async function blast(browser) {
+  const page = await openPage(browser);
+  await page.locator("#tabBlocks").click();               // a real tap starts the audio
+  await page.locator("#playBtn").click();
+  await page.waitForFunction(() => document.querySelector("#blocks").classList.contains("active"));
+
+  // Count the calls, and watch every block that pops: its delay, and how far
+  // it is from the block that was tapped.
+  const instrument = (p) => p.evaluate(() => {
+    Blocks.testSetup({ autoPick: 0 });                    // nothing is picked for a waiting player here
+    window.__calls = { blast: [], land: 0, rumble: 0, hush: 0 };
+    const real = { blast: Sound.blast, land: Sound.land, rumble: Sound.rumble, hush: Sound.hush };
+    Sound.blast = function (n) { window.__calls.blast.push(n); return real.blast.apply(this, arguments); };
+    Sound.land = function () { window.__calls.land++; return real.land.apply(this, arguments); };
+    Sound.rumble = function () { window.__calls.rumble++; return real.rumble.apply(this, arguments); };
+    Sound.hush = function () { window.__calls.hush++; return real.hush.apply(this, arguments); };
+    document.getElementById("bkBoard").addEventListener("click", (e) => {
+      const el = e.target.closest(".bk-block");
+      if (el && el._block) window.__tapped = { col: el._block.col, row: el._block.row };
+    }, true);
+    window.__pops = [];
+    new MutationObserver((list) => list.forEach((m) => {
+      const el = m.target, b = el._block;
+      if (!b || !el.classList.contains("pop") || el.__seen) return;
+      el.__seen = true;
+      const o = window.__tapped || { col: 0, row: 0 };
+      const floats = document.querySelectorAll(".float-pts"), newest = floats[floats.length - 1];   // this blast's own points
+      window.__pops.push({ delay: parseFloat(el.style.animationDelay) || 0,
+        far: Math.abs(b.col - o.col) + Math.abs(b.row - o.row),
+        chips: Array.from(newest ? newest.querySelectorAll(".float-tag") : []).map((c) => c.dataset.kind + ":" + c.textContent).join() });
+    })).observe(document.getElementById("bkBoard"), { attributes: true, attributeFilter: ["class"], subtree: true });
+  });
+  await instrument(page);
+  const idle = (p) => p.waitForFunction(() => { const d = Blocks.debug(); return !d.busy && !d.open && d.picked === 0 && !d.over; });
+  const count = (p) => p.evaluate(() => document.querySelectorAll("#bkBoard .bk-block:not(.pop)").length);
+  const pick = async (p, selector) => {
+    await idle(p);
+    await p.locator(selector || "#bkBoard .bk-block:not(.pop)").first().click();
+    await p.waitForFunction(() => Blocks.debug().open);
+    return p.evaluate(() => Blocks.debug());
+  };
+  /** Answer the open question right, and time the turn from the answer to the board being free again. */
+  const blastIt = (p) => p.evaluate(() => new Promise((done) => {
+    window.__pops = [];
+    const d = Blocks.debug(), t0 = performance.now();
+    document.querySelector('#bkAnswers .ans[data-idx="' + d.correctIndex + '"]').click();
+    const poll = setInterval(() => {
+      const now = Blocks.debug();
+      if (now.busy || now.open || now.picked) return;
+      clearInterval(poll);
+      done({ ms: performance.now() - t0, pops: window.__pops, score: now.score, streak: now.streak });
+    }, 5);
+  }));
+  /** True when no block nearer the tapped one pops later than one further away. */
+  const outward = (pops) => pops.every((a) => pops.every((b) => a.far >= b.far || a.delay < b.delay));
+
+  // A group of 12 from the bottom-left corner: a ripple, a run of 12 notes, a thump, and the turn is no slower.
+  await idle(page);
+  await page.evaluate(() => Blocks.testSetup({ group: 12 }));
+  let d = await pick(page, "#bkBoard .bk-block");
+  ck(d.picked === 12, `(the test hook makes a group of exactly 12: ${d.picked})`);
+  let r = await blastIt(page);
+  ck(r.ms <= 1500, `a blast of 12 is over within 1500 ms of the answer, no slower than before the ripple (${Math.round(r.ms)} ms)`);
+  ck(r.ms > 1100, `(and the turn really ran: ${Math.round(r.ms)} ms)`);
+  ck(r.pops.length === 12 && await count(page) === 35 - 12, `all 12 blocks pop and only they go (${r.pops.length} popped)`);
+  const delays = r.pops.map((p) => p.delay).sort((a, b) => a - b);
+  ck(delays[0] === 0 && new Set(delays).size === 12, `each block pops at its own moment, the tapped one first (${delays.join(" ")} ms)`);
+  ck(delays[11] <= 180, `the last block of a big group starts no more than 180 ms late (${delays[11]} ms)`);
+  ck(outward(r.pops), "the ripple runs outward from the tapped block: nearer blocks never pop after further ones");
+  ck(r.score === 12 * 12 * 10, `the score is still size squared times 10 (${r.score})`);
+  ck(r.pops[0].chips === "", "a first right answer has no multiplier, so no chip");
+  let calls = await page.evaluate(() => window.__calls);
+  ck(calls.blast.join() === "12", `the blast sound is asked for once, with the size of the group (${calls.blast.join()})`);
+  ck(calls.land === 1, "the blocks above fall, and land with a thud");
+  ck(await page.evaluate(() => !!UI._banner && UI._banner.textContent === t("hugeBlast")), "a group of 8 or more still gets its banner");
+
+  // A small group: the steps are the notes' own 30 ms.
+  d = await pick(page);
+  const small = d.picked;
+  r = await blastIt(page);
+  const want = Array.from({ length: small }, (_, i) => i * 30).join();
+  ck(r.pops.map((p) => p.delay).sort((a, b) => a - b).join() === want, `a group of ${small} pops 30 ms apart, in time with its notes (${want})`);
+  ck(r.ms <= 1500, `and its turn is over within 1500 ms too (${Math.round(r.ms)} ms)`);
+  ck(r.streak === 2 && r.pops[0].chips === "mult:x1.25", `two in a row shows the multiplier it scored with (${r.pops[0].chips})`);
+
+  // The multiplier chip at three in a row.
+  await idle(page);
+  await page.evaluate(() => Blocks.testSetup({ streak: 2, sinceRise: 0 }));
+  d = await pick(page);
+  const before = d.score, size = d.picked;
+  r = await blastIt(page);
+  ck(r.streak === 3 && r.pops[0].chips === "mult:x1.5", `three in a row floats the points with an "x1.5" chip (${r.pops[0].chips})`);
+  ck(r.score - before === Math.round(size * size * 10 * 1.5), `and scores what it always did: ${size} squared times 10 times 1.5 (${r.score - before})`);
+
+  // A bomb: the row ripples from the tapped block, with its own explosion and no note run or chip.
+  await idle(page);
+  await page.evaluate(() => { window.__calls.blast = []; window.__pops = []; Blocks.testSetup({ bombs: 1, sinceRise: 0 }); });
+  await page.locator("#bkBomb").click();
+  const row = await page.evaluate(() => Blocks.debug().grid.filter((col) => col[0]).length);
+  const atBomb = await count(page);
+  await page.locator("#bkBoard .bk-block:not(.pop)").first().click();
+  await page.waitForFunction(() => window.__pops.length > 0);
+  await idle(page);
+  const bomb = await page.evaluate(() => ({ pops: window.__pops, calls: window.__calls.blast.length }));
+  ck(bomb.pops.length === row && await count(page) === atBomb - row, `a bomb still takes exactly its row (${bomb.pops.length} of ${row})`);
+  ck(row < 2 || (outward(bomb.pops) && Math.max(...bomb.pops.map((p) => p.delay)) > 0), "and the row ripples away from the block that was tapped");
+  ck(bomb.calls === 0 && bomb.pops.every((p) => p.chips === ""), "a bomb keeps its own explosion: no note run, and no multiplier chip");
+
+  // A Lucky Block: blocks all over the board, rippling from the lucky one.
+  await page.evaluate(() => { window.__calls.blast = []; Blocks.testSetup({ luckyAt: [3, 0], sinceRise: 0 }); });
+  d = await pick(page, "#bkBoard .bk-block.lucky");
+  const luckySize = d.picked;
+  r = await blastIt(page);
+  calls = await page.evaluate(() => window.__calls);
+  ck(d.lucky && r.pops.length === luckySize && calls.blast.join() === String(luckySize), `a Lucky Block blast pops all ${luckySize} of its blocks and plays their run`);
+  ck(outward(r.pops) && Math.max(...r.pops.map((p) => p.delay)) <= 180, "it ripples outward from the Lucky Block, inside the same 180 ms");
+  ck(r.ms <= 1500, `and takes no longer (${Math.round(r.ms)} ms)`);
+
+  // A wrong answer: the rumble, and the penalty row lands when it always did.
+  await page.evaluate(() => Blocks.testSetup({ sinceRise: 0 }));
+  d = await pick(page);
+  const atWrong = await count(page);
+  const rowAt = await page.evaluate(([wrong, had]) => new Promise((done) => {
+    const t0 = performance.now();
+    document.querySelector('#bkAnswers .ans[data-idx="' + wrong + '"]').click();
+    const poll = setInterval(() => {
+      if (document.querySelectorAll("#bkBoard .bk-block:not(.pop)").length <= had) return;
+      clearInterval(poll);
+      done(performance.now() - t0);
+    }, 5);
+  }), [(d.correctIndex + 1) % 4, atWrong]);
+  calls = await page.evaluate(() => window.__calls);
+  ck(calls.rumble === 1, "a wrong answer starts the rumble, once");
+  ck(rowAt >= 1850 && rowAt <= 2300 && await count(page) === atWrong + 7, `and the penalty row lands 1.9 s after the answer, as before (${Math.round(rowAt)} ms)`);
+  ck(calls.blast.join() === String(luckySize) && calls.hush === 0, "nothing else is played for it");
+  await idle(page);
+
+  // The sounds themselves. Music off and its last notes gone, so only effects are counted.
+  await page.evaluate(() => Music.setEnabled(false));
+  await page.waitForTimeout(700);
+  await spyAudio(page);
+  const flat = (oscs) => oscs.reduce((a, o) => a.concat(o), []);
+  const notesOf = (oscs) => oscs.filter((o) => o.length === 1).map((o) => o[0]);   // a note holds one pitch; the thump glides
+  let lowest = Infinity, highest = 0;
+  const shapes = [];
+  for (const n of [1, 2, 3, 7, 8, 12, 13, 30]) {
+    const oscs = await oscillatorsFrom(page, `Sound.blast(${n})`);
+    const notes = notesOf(oscs), thumps = oscs.filter((o) => o.length > 1);
+    lowest = Math.min(lowest, ...flat(oscs)); highest = Math.max(highest, ...flat(oscs));
+    shapes.push({ n, notes: notes.length, thumps: thumps.length, total: oscs.length,
+      rising: notes.every((hz, i) => i === 0 || hz > notes[i - 1]), falls: thumps.every((o) => o[1] < o[0]) });
+  }
+  ck(shapes.every((s) => s.notes === Math.min(s.n, 12)), "a blast books one note per block, up to 12: " + shapes.map((s) => s.n + "=" + s.notes).join(" "));
+  ck(shapes.every((s) => s.rising), "each note in the run is higher than the one before");
+  ck(shapes.every((s) => s.thumps === (s.n >= 8 ? 1 : 0) && s.total === s.notes + s.thumps && s.falls),
+     "groups of 8 or more add one thump, smaller ones none: " + shapes.map((s) => s.n + "=" + s.thumps).join(" "));
+  ck(lowest >= 140 && highest <= 2093, `everything in a blast is between 140 Hz and the top of the answer sound (${Math.round(lowest)} to ${Math.round(highest)} Hz)`);
+  const gaps = await page.evaluate(() => {
+    const C = window.AudioContext || window.webkitAudioContext, real = C.prototype.createOscillator, starts = [];
+    C.prototype.createOscillator = function () {
+      const osc = real.apply(this, arguments), start = osc.start;
+      osc.start = function (at) { starts.push(at); return start.apply(this, arguments); };
+      return osc;
+    };
+    Sound.blast(5);
+    C.prototype.createOscillator = real;
+    return starts.slice(1).map((at, i) => Math.round((at - starts[i]) * 1000));
+  });
+  ck(gaps.length === 4 && gaps.every((g) => g === 30), `the notes are 30 ms apart (${gaps.join(" ")})`);
+  const thud = await oscillatorsFrom(page, "Sound.land()");
+  ck(thud.length === 1 && Math.min(...flat(thud)) >= 140 && Math.max(...flat(thud)) <= 300, `the landing thud is one low note a phone can play (${flat(thud).join(" to ")} Hz)`);
+  const rumble = await oscillatorsFrom(page, "Sound.rumble()");
+  ck(rumble.length === 2 && rumble.every((o) => o[o.length - 1] > o[0]), "the rumble rises");
+  ck(Math.min(...flat(rumble)) >= 140 && Math.max(...flat(rumble)) <= 300, `and stays between 140 and 300 Hz (${Math.min(...flat(rumble))} to ${Math.max(...flat(rumble))} Hz)`);
+  await page.evaluate(() => { Sound.hush(); Sound.setMuted(true); });
+  ck((await oscillatorsFrom(page, "Sound.blast(12); Sound.land(); Sound.rumble(); Sound.hush()")).length === 0, "muted: none of them makes a single oscillator");
+  await page.evaluate(() => Sound.setMuted(false));
+
+  // Leaving while the rumble is sounding cuts it short.
+  d = await pick(page);
+  const hushed = await page.evaluate(() => window.__calls.hush);
+  await page.locator(`#bkAnswers .ans[data-idx="${(d.correctIndex + 1) % 4}"]`).click();
+  await page.locator("#bkQuit").click();
+  await page.waitForFunction(() => document.querySelector("#home").classList.contains("active"));
+  ck(await page.evaluate(() => window.__calls.hush) === hushed + 1, "quitting Block Blitz hushes a rumble that is still sounding");
+
+  // Another language writes the multiplier its own way, and it fits a small phone.
+  await page.context().close();
+  const de = await openPage(browser, { viewport: { width: 320, height: 568 } });
+  await de.evaluate(() => setLanguage("de"));
+  await de.waitForFunction(() => I18n.code() === "de");
+  await de.evaluate(() => __dbg.startBlocks());
+  await instrument(de);
+  await de.evaluate(() => Blocks.testSetup({ streak: 3, group: 3 }));
+  await pick(de, "#bkBoard .bk-block");
+  const deTurn = de.evaluate(() => new Promise((done) => {
+    const watch = setInterval(() => {
+      const chip = document.querySelector(".float-pts .float-tag");
+      if (!chip) return;
+      clearInterval(watch);
+      setTimeout(() => {                                   // the float is at full size a fifth of the way up its 1 s rise
+        const ok = Array.from(document.querySelectorAll(".float-pts, .float-pts .float-tag")).every((n) => {
+          const b = n.getBoundingClientRect();
+          return b.left >= 0 && b.right <= window.innerWidth;
+        });
+        done({ text: chip.textContent, ok });
+      }, 250);
+    }, 5);
+  }));
+  await de.evaluate(() => __dbg.blastBlocks());
+  const chip = await deTurn;
+  ck(chip.text === "x1,75", `German writes four in a row as "x1,75" (${chip.text})`);
+  ck(chip.ok, "and the chip stays on a 320 px screen, at the left edge of the board");
+  await de.context().close();
+
+  // Reduced motion: the blocks all go at once, and nothing takes longer.
+  const calm = await openPage(browser, { reducedMotion: "reduce" });
+  await calm.evaluate(() => __dbg.startBlocks());
+  await instrument(calm);
+  await calm.evaluate(() => Blocks.testSetup({ group: 12 }));
+  await pick(calm, "#bkBoard .bk-block");
+  r = await blastIt(calm);
+  ck(r.pops.length === 12 && r.pops.every((p) => p.delay === 0), "reduced motion: no block waits its turn, the whole group goes at once");
+  ck(r.ms <= 1500 && await count(calm) === 35 - 12, `reduced motion: the turn ends as soon as before (${Math.round(r.ms)} ms)`);
+  await calm.evaluate(() => { window.__pops = []; Blocks.testSetup({ bombs: 1 }); });
+  await idle(calm);
+  await calm.locator("#bkBomb").click();
+  await calm.locator("#bkBoard .bk-block:not(.pop)").first().click();
+  await calm.waitForFunction(() => window.__pops.length > 0);
+  await idle(calm);
+  ck(await calm.evaluate(() => window.__pops.every((p) => p.delay === 0)), "reduced motion: a bombed row goes at once too");
+  await calm.context().close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   await heat(browser);
   await countdown(browser);
+  await blast(browser);
   await browser.close();
   suite.report();
 })();
