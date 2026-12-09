@@ -37,7 +37,7 @@
     "correct": "Richtig!", "timeUp": "Zeit abgelaufen!", "notQuite": "Knapp daneben",
     "inARow": "{n} in Folge!", "pts": "+{n} Pkt.",
     "hintFast": "Schnellere Antworten bringen mehr Bonuspunkte",
-    "next": "NÄCHSTE FRAGE →", "seeResults": "ZUM ERGEBNIS →", "fast": "SCHNELL!",
+    "next": "NÄCHSTE FRAGE →", "seeResults": "ZUM ERGEBNIS →", "fast": "SCHNELL!", "clutch": "KNAPP!",
     "ptsBase": "100 Basis", "ptsSpeed": "{n} Tempo", "ptsStreak": "{n} Serie",
     "answerIs": "Richtig ist: {a}.",
     "combo3": "Läuft bei dir!", "combo5": "Bärenstark!", "combo7": "Nicht zu stoppen!", "combo10": "Legendär!",

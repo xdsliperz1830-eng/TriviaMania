@@ -37,7 +37,7 @@
     "correct": "Correto!", "timeUp": "Acabou o tempo!", "notQuite": "Quase",
     "inARow": "{n} seguidas!", "pts": "+{n} pts",
     "hintFast": "Respostas mais rápidas valem mais bônus",
-    "next": "PRÓXIMA PERGUNTA →", "seeResults": "VER RESULTADOS →", "fast": "RÁPIDO!",
+    "next": "PRÓXIMA PERGUNTA →", "seeResults": "VER RESULTADOS →", "fast": "RÁPIDO!", "clutch": "NO LIMITE!",
     "ptsBase": "100 base", "ptsSpeed": "{n} por rapidez", "ptsStreak": "{n} por sequência",
     "answerIs": "A resposta é {a}.",
     "combo3": "Pegando fogo!", "combo5": "Imparável!", "combo7": "Arrasando!", "combo10": "Lendário!",

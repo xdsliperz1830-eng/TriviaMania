@@ -3,7 +3,10 @@
  * score itself. One section per feature; each opens its own page so that a
  * failure in one cannot leak state into the next.
  *
- *   heat   the streak drives the edge glow, the answer sound and the music
+ *   heat        the streak drives the edge glow, the answer sound and the music
+ *   countdown   the bolt badge while FAST is on offer, ticks that climb over
+ *               the last five seconds, CLUTCH for a last-second right answer,
+ *               and the chips under the floating points (at most two)
  *
  * Nothing here can listen, so sound is checked at the source: which
  * oscillators were created, and at what frequencies.
@@ -259,9 +262,264 @@ async function heat(browser) {
   await calm.context().close();
 }
 
+/* ------------------------------------------------------------- countdown */
+async function countdown(browser) {
+  const page = await openPage(browser);
+  await page.locator(".len[data-len='20']").click();      // a real tap starts the audio; 20 questions outlast the section
+  await page.locator("#playBtn").click();
+  await page.waitForFunction(() => document.querySelector("#quiz").classList.contains("active") && !state.locked);
+  await page.evaluate(() => {
+    window.__clutch = 0; window.__ticks = [];
+    const zip = Sound.clutch, tick = Sound.tick;
+    Sound.clutch = function () { window.__clutch++; return zip.apply(this, arguments); };
+    Sound.tick = function (left) { window.__ticks.push(left); return tick.apply(this, arguments); };
+    // every change to the timer's classes, to show they are not written per frame
+    window.__timerWrites = 0;
+    new MutationObserver((list) => { window.__timerWrites += list.length; })
+      .observe(document.getElementById("timerEl"), { attributes: true, attributeFilter: ["class"] });
+  });
+  const fastOn = () => page.evaluate(() => document.getElementById("timerEl").classList.contains("fast"));
+  const bolt = () => page.evaluate(() => {
+    const el = document.querySelector("#timerEl .timer-bolt"), cs = getComputedStyle(el), r = el.getBoundingClientRect();
+    return { opacity: Number(cs.opacity), left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width };
+  });
+  const box = (sel) => page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(","); }, sel);
+  const ringColour = () => page.evaluate(() => getComputedStyle(document.getElementById("timerBar")).stroke);
+  const writes = () => page.evaluate(() => { const n = window.__timerWrites; window.__timerWrites = 0; return n; });
+  /** The newest floating points: its text and its chips. */
+  const float = () => page.evaluate(() => {
+    const all = document.querySelectorAll(".float-pts"), n = all[all.length - 1];
+    if (!n) return null;
+    return { points: n.firstChild.textContent, chips: Array.from(n.querySelectorAll(".float-tag")).map((c) => c.dataset.kind + ":" + c.textContent) };
+  });
+  const noFloats = () => page.waitForFunction(() => !document.querySelector(".float-pts"));   // each removes itself after 1 s
+  const next = async () => {
+    await page.evaluate(() => Game.next());
+    await page.waitForFunction(() => !state.locked);
+  };
+
+  // The bolt: on from the start of a question, off at the 3-second mark.
+  ck(await fastOn(), "a question starts with the FAST badge on the timer");
+  // Past the screen's own entrance and the badge's 220 ms pop, so boxes can be compared below.
+  await page.waitForFunction(() => document.getElementById("quiz").getAnimations().length === 0 &&
+    document.querySelector("#timerEl .timer-bolt").getAnimations().length === 0);
+  let b = await bolt();
+  const vw = page.viewportSize().width;
+  ck(b.opacity === 1 && b.width > 12, `the bolt is showing (opacity ${b.opacity}, ${Math.round(b.width)} px wide)`);
+  ck(b.left >= 0 && b.right <= vw && b.top >= 0, `and sits inside the screen (${Math.round(b.left)} to ${Math.round(b.right)} of ${vw})`);
+  const quit = await page.evaluate(() => { const r = document.getElementById("quitBtn").getBoundingClientRect(); return { bottom: r.bottom }; });
+  ck(b.top >= quit.bottom, "clear of the buttons above the timer");
+  const blue = await ringColour();
+  const timerWith = await box("#timerEl"), areaWith = await box("#qArea"), barWith = await box(".progress");
+  await writes();
+  await page.waitForTimeout(500);
+  ck(await writes() === 0 && await fastOn(), "inside a zone the timer's classes are not written at all");
+
+  await page.evaluate(() => __dbg.clock(12.25));           // a quarter second before the mark
+  ck(await fastOn(), "at 12.25 s left the badge is still on");
+  await page.waitForFunction(() => !document.getElementById("timerEl").classList.contains("fast"), null, { timeout: 3000 });
+  const offAt = await page.evaluate(() => state.timeLeft);
+  ck(offAt <= 12 && offAt > 11.6, `it goes at the 3-second mark (${offAt.toFixed(2)} s left)`);
+  ck(await writes() === 1, "one class change takes it away");
+  await page.waitForTimeout(350);
+  b = await bolt();
+  ck(b.opacity === 0, "the bolt has faded out");
+  ck(await ringColour() === blue, `the ring keeps its colour through the FAST window (${blue})`);
+  ck(await box("#timerEl") === timerWith && await box("#qArea") === areaWith && await box(".progress") === barWith,
+     "the badge coming and going moves nothing: timer, progress bar and question area stay put");
+  ck(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll");
+
+  // The middle of a question: points with no chip.
+  await page.evaluate(() => { __dbg.clock(8); __dbg.correct(); });
+  let f = await float();
+  ck(f && f.chips.length === 0 && /^\+\d+$/.test(f.points), `an answer at 8 s left floats plain points (${f && f.points})`);
+  await next();
+
+  // FAST: within 3 s of the start. The badge goes once the question is answered.
+  ck(await fastOn(), "the badge is back on the next question");
+  await noFloats();
+  await page.evaluate(() => __dbg.correct());
+  f = await float();
+  ck(f && f.chips.join() === "fast:FAST!", `a right answer inside 3 s gets the FAST chip (${f && f.chips.join()})`);
+  ck(!(await fastOn()), "once answered, the badge is gone");
+  ck(await page.evaluate(() => window.__clutch) === 0, "and it is not a clutch");
+  await next();
+  await noFloats();
+  await page.evaluate(() => __dbg.wrong());
+  ck(await float() === null, "a wrong answer floats nothing, however fast");
+  await next();
+
+  // CLUTCH: 3 s or less left. A chip, the zip, a gold flash; no points.
+  await page.evaluate(() => { __dbg.streak(0); __dbg.clock(2.5); });
+  await page.waitForFunction(() => document.getElementById("quiz").classList.contains("urgent"));
+  const scoreBefore = await page.evaluate(() => state.score);
+  await page.evaluate(() => __dbg.correct());
+  f = await float();
+  ck(f && f.chips.join() === "clutch:CLUTCH!", `a right answer with under 3 s left gets the CLUTCH chip (${f && f.chips.join()})`);
+  ck(await page.evaluate(() => window.__clutch) === 1, "and the clutch zip, once");
+  const flash = await page.evaluate(() => UI._flash ? { kind: UI._flash.dataset.kind, state: UI._flash._anim && UI._flash._anim.playState } : null);
+  ck(flash && flash.kind === "good" && flash.state === "running", `and a gold flash (${JSON.stringify(flash)})`);
+  const gained = await page.evaluate((s) => state.score - s, scoreBefore);
+  ck(gained >= 100 && gained <= 108, `the clutch itself is worth nothing: 100 plus the speed bonus for 2.5 s or less (${gained})`);
+  ck(!(await page.evaluate(() => document.getElementById("quiz").classList.contains("urgent"))), "the red glow stops with the answer");
+  await next();
+
+  // Never both, at every point on the clock.
+  const rows = [];
+  for (const left of [15, 13.5, 12.01, 12, 11.99, 9, 3.01, 3, 2.99, 0.2]) {
+    await noFloats();
+    await page.evaluate((s) => { __dbg.clock(s); __dbg.correct(); }, left);
+    rows.push({ left, chips: (await float()).chips });
+    await next();
+  }
+  const want = (left) => (left >= 12 ? "fast:FAST!" : left <= 3 ? "clutch:CLUTCH!" : "");
+  ck(rows.every((r) => r.chips.join() === want(r.left)),
+     "FAST from 15 s down to 12 s left, nothing between, CLUTCH from 3 s down: " + rows.map((r) => r.left + "=" + (r.chips.join() || "none")).join(" "));
+  ck(rows.every((r) => r.chips.length <= 1), "FAST and CLUTCH never appear together");
+
+  // The chips: at most two, in a fixed order whatever order they are passed in.
+  const kinds = (tags) => page.evaluate((list) => {
+    UI.floatPoints(100, { left: 190, top: 400, width: 10, height: 10 }, list);
+    const all = document.querySelectorAll(".float-pts"), n = all[all.length - 1];
+    return Array.from(n.querySelectorAll(".float-tag")).map((c) => c.dataset.kind).join();
+  }, tags);
+  const tag = (kind) => ({ kind, text: kind.toUpperCase() });
+  ck(await kinds([tag("mult"), tag("best"), tag("fast"), tag("x2")]) === "x2,fast", "four tags: x2 and FAST win the two places");
+  ck(await kinds([tag("best"), tag("clutch"), tag("x2")]) === "x2,clutch", "x2 goes above CLUTCH");
+  ck(await kinds([tag("mult"), tag("best"), tag("clutch")]) === "clutch,best", "CLUTCH goes above TO BEST, and the multiplier waits");
+  ck(await kinds([tag("mult"), false, null, tag("best")]) === "best,mult", "empty slots are skipped");
+  ck(await kinds([tag("other"), tag("mult")]) === "mult,other", "a kind it does not know goes last");
+  ck(await kinds(undefined) === "" && await kinds([]) === "" && await kinds([false]) === "", "no tags, no chips");
+
+  // The ticks. Music off and the last notes gone, so only effects are counted.
+  await page.evaluate(() => Music.setEnabled(false));
+  await page.waitForTimeout(700);
+  await spyAudio(page);
+  await page.evaluate(() => { window.__ticks = []; __dbg.clock(5.4); });
+  await page.waitForFunction(() => state.locked, null, { timeout: 8000 });     // the question runs out by itself
+  const asked = await page.evaluate(() => window.__ticks);
+  ck(asked.join() === "5,4,3,2,1", `the quiz clock ticks once a second over the last five, saying how many are left (${asked.join()})`);
+  const heard = (await page.evaluate(() => window.__audio.osc.map((o) => o[0]))).filter((hz) => hz >= 800);
+  ck(heard.join() === "880,988,1047,1175,1319", `each tick is higher than the one before (${heard.join(" ")} Hz)`);
+  const plain = await oscillatorsFrom(page, "Sound.tick()");
+  ck(plain.length === 1 && plain[0][0] === 880, "a tick with no number (Block Blitz's rising row, the auto-pick) is the same 880 Hz as before");
+  const zip = await oscillatorsFrom(page, "Sound.clutch()");
+  const zipAll = zip.reduce((a, o) => a.concat(o), []);
+  ck(zip.length > 0 && zip.every((o) => o[o.length - 1] > o[0]), "the clutch zip rises");
+  ck(Math.min(...zipAll) >= 140 && Math.max(...zipAll) <= 2100, `between 140 Hz and the top of the answer sound (${Math.min(...zipAll)} to ${Math.max(...zipAll)} Hz)`);
+  await page.evaluate(() => Sound.setMuted(true));
+  ck((await oscillatorsFrom(page, "Sound.tick(2); Sound.clutch()")).length === 0, "muted: neither makes a single oscillator");
+  await page.evaluate(() => { Sound.setMuted(false); Game.quitToHome(); });
+
+  // Block Blitz: its question clock passes its seconds too.
+  await page.locator("#tabBlocks").click();
+  await page.locator("#playBtn").click();
+  await page.waitForFunction(() => document.querySelector("#blocks").classList.contains("active"));
+  await page.waitForFunction(() => { const d = Blocks.debug(); return !d.busy && !d.open && !d.over; });
+  await page.locator("#bkBoard .bk-block:not(.pop)").first().click();
+  await page.waitForFunction(() => Blocks.debug().open);
+  await page.evaluate(() => { window.__ticks = []; window.__audio.osc = []; Blocks.testSetup({ timeLeft: 2.4 }); });
+  await page.waitForFunction(() => !Blocks.debug().open, null, { timeout: 8000 });   // time runs out and the sheet closes
+  const bkAsked = await page.evaluate(() => window.__ticks);
+  ck(bkAsked.slice(0, 3).join() === "3,2,1", `Block Blitz's question clock ticks with its seconds left (${bkAsked.join()})`);
+  const bkHeard = (await page.evaluate(() => window.__audio.osc.map((o) => o[0]))).filter((hz) => hz >= 800).slice(0, 3);
+  ck(bkHeard.join() === "1047,1175,1319", `so its last ticks climb as well (${bkHeard.join(" ")} Hz)`);
+  await page.locator("#bkQuit").click();
+  await page.waitForFunction(() => document.querySelector("#home").classList.contains("active"));
+
+  // The Daily Challenge: same badge, same chip, and exactly the score it always gave.
+  await page.evaluate(() => Game.start(true));
+  await page.waitForFunction(() => document.querySelector("#quiz").classList.contains("active") && !state.locked);
+  ck(await page.evaluate(() => state.daily) && await fastOn(), "the Daily Challenge shows the badge too");
+  await noFloats();
+  await page.evaluate(() => { __dbg.clock(2); __dbg.correct(); });
+  f = await float();
+  const dailyScore = await page.evaluate(() => state.score);
+  ck(f && f.chips.join() === "clutch:CLUTCH!" && dailyScore === 107, `a clutch in the Daily scores 100 + 7 for 2 s left, as before (${dailyScore})`);
+  await page.evaluate(() => Game.quitToHome());
+  await page.context().close();
+
+  // Small screens, in German (the longest words): nothing pokes out.
+  for (const [w, h] of [[320, 568], [568, 320]]) {
+    const small = await openPage(browser, { viewport: { width: w, height: h } });
+    await small.evaluate(() => setLanguage("de"));
+    await small.waitForFunction(() => I18n.code() === "de");
+    await small.evaluate(() => __dbg.startQuiz());
+    await small.waitForFunction(() => document.querySelector("#quiz").classList.contains("active") && !state.locked);
+    await small.waitForTimeout(350);
+    const at = await small.evaluate(() => {
+      const r = document.querySelector("#timerEl .timer-bolt").getBoundingClientRect();
+      const q = document.getElementById("quitBtn").getBoundingClientRect();
+      return { on: document.getElementById("timerEl").classList.contains("fast"), left: r.left, right: r.right, top: r.top,
+               quitBottom: q.bottom, wide: document.documentElement.scrollWidth, tall: document.documentElement.scrollHeight };
+    });
+    ck(at.on && at.left >= 0 && at.right <= w && at.top >= at.quitBottom, `${w}x${h}: the bolt is on screen and clear of the buttons (right edge ${Math.round(at.right)} of ${w})`);
+    ck(at.wide <= w && at.tall <= h, `${w}x${h}: nothing scrolls with the badge showing (${at.wide}x${at.tall})`);
+    // A real fast answer and a real clutch, then two chips at each screen edge.
+    const inside = () => small.evaluate(() => Array.from(document.querySelectorAll(".float-pts, .float-pts .float-tag")).map((n) => {
+      const r = n.getBoundingClientRect();
+      return r.left >= 0 && r.right <= window.innerWidth;
+    }));
+    await small.evaluate(() => __dbg.correct());
+    await small.waitForTimeout(250);                       // the float is at full size by a fifth of its 1 s rise
+    let ok = await inside();
+    ck(ok.length === 2 && ok.every(Boolean) && await small.evaluate(() => document.querySelector(".float-tag").textContent) === "SCHNELL!",
+       `${w}x${h}: the German FAST chip fits`);
+    await small.evaluate(() => { Game.next(); __dbg.clock(2); __dbg.correct(); });
+    await small.waitForTimeout(250);
+    ok = await inside();
+    ck(ok.length === 4 && ok.every(Boolean), `${w}x${h}: so does the CLUTCH chip`);
+    await small.waitForFunction(() => !document.querySelector(".float-pts"));
+    await small.evaluate(() => {
+      const two = [{ kind: "clutch", text: t("clutch") }, { kind: "best", text: "NOCH 1250 BIS REKORD" }];
+      UI.floatPoints(1234, { left: 0, top: 200, width: 8, height: 8 }, two);
+      UI.floatPoints(1234, { left: window.innerWidth - 8, top: 260, width: 8, height: 8 }, two);
+    });
+    await small.waitForTimeout(250);
+    ok = await inside();
+    ck(ok.length === 6 && ok.every(Boolean) && await small.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+       `${w}x${h}: two chips at either edge of the screen stay on it`);
+    await small.context().close();
+  }
+
+  // Every language's own two chips at the edge of a 320 px screen.
+  const narrow = await openPage(browser, { viewport: { width: 320, height: 568 } });
+  for (const code of ["en", "es", "pt", "de"]) {
+    await narrow.evaluate((c) => setLanguage(c), code);
+    await narrow.waitForFunction((c) => I18n.code() === c, code);
+    await narrow.waitForFunction(() => !document.querySelector(".float-pts"));
+    const fits = await narrow.evaluate(() => {
+      const two = [{ kind: "clutch", text: t("clutch") }, { kind: "fast", text: t("fast") }];
+      UI.floatPoints(150, { left: 0, top: 200, width: 8, height: 8 }, two);
+      UI.floatPoints(150, { left: window.innerWidth - 8, top: 260, width: 8, height: 8 }, two);
+      return new Promise((done) => setTimeout(() => done({
+        text: t("clutch"),
+        ok: Array.from(document.querySelectorAll(".float-pts, .float-pts .float-tag")).every((n) => {
+          const r = n.getBoundingClientRect();
+          return r.left >= 0 && r.right <= window.innerWidth;
+        })
+      }), 250));
+    });
+    ck(fits.ok && fits.text.length <= 12, `${code}: "${fits.text}" and the FAST chip fit at the edge of a 320 px screen`);
+  }
+  await narrow.context().close();
+
+  // Reduced motion: the badge is a still picture, and the flash stands down.
+  const calm = await openPage(browser, { reducedMotion: "reduce" });
+  await calm.evaluate(() => __dbg.startQuiz());
+  await calm.waitForTimeout(100);
+  ck(await calm.evaluate(() => document.getElementById("timerEl").classList.contains("fast") &&
+       Number(getComputedStyle(document.querySelector("#timerEl .timer-bolt")).opacity) === 1),
+     "reduced motion: the badge is still shown, with no pop");
+  await calm.evaluate(() => { __dbg.clock(2); __dbg.correct(); });
+  ck(await calm.evaluate(() => !UI._flash && !UI._banner), "reduced motion: a clutch makes no flash");
+  await calm.context().close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   await heat(browser);
+  await countdown(browser);
   await browser.close();
   suite.report();
 })();

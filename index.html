@@ -609,6 +609,11 @@ body{
 .timer.warn .num{color:var(--orange-ink)}
 .timer.danger .bar{stroke:var(--red)}
 .timer.danger .num{color:var(--red-2)}
+/* The bolt on the timer's corner: an answer now still earns the FAST tag (the
+   first 3 seconds). Absolutely placed, so it never moves the timer or the bar. */
+.timer-bolt{position:absolute;top:-20%;right:-13%;width:52%;height:52%;object-fit:contain;pointer-events:none;
+  opacity:0;transform:scale(.3) rotate(-25deg);transition:transform .22s cubic-bezier(.2,1.4,.4,1),opacity .18s ease}
+.timer.fast .timer-bolt{opacity:1;transform:none}
 
 /* ---------- question + answers ---------- */
 .q-card{background:var(--paper)}
@@ -1063,8 +1068,15 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
 #quiz[data-heat="3"] #streakBox .ico,#blocks[data-heat="3"] #bkStreakBox .ico{transform:scale(1.3)}
 #quiz[data-heat="4"] #streakBox .ico,#blocks[data-heat="4"] #bkStreakBox .ico{transform:scale(1.42)}
 .float-pts{display:flex;flex-direction:column;align-items:center;line-height:1}
-.float-pts .fast-tag{margin-top:2px;font-size:.62em;letter-spacing:1px;color:#fff;background:var(--red);
-  border:2px solid var(--ink);border-radius:999px;padding:1px 7px 0;text-shadow:none}
+/* Chips under the floating points (UI.floatPoints shows at most two, one per
+   line, so a second chip makes the float taller and never wider). */
+.float-pts .float-tag{margin-top:2px;font-size:.62em;letter-spacing:1px;color:#fff;background:var(--red);
+  border:2px solid var(--ink);border-radius:999px;padding:1px 7px 0;text-shadow:none;white-space:nowrap;
+  max-width:calc(100vw - 12px);overflow:hidden;text-overflow:ellipsis}
+.float-pts .float-tag[data-kind="x2"]{background:var(--ink);color:var(--gold);border-color:var(--gold)}
+.float-pts .float-tag[data-kind="clutch"]{background:var(--gold);color:var(--ink)}
+.float-pts .float-tag[data-kind="best"]{background:var(--blue)}
+.float-pts .float-tag[data-kind="mult"]{background:var(--orange);color:var(--ink)}
 @media (prefers-reduced-motion:reduce){
   .fx-banner,.fx-flash,#quiz::after,#quiz::before,#blocks::before{display:none}
 }
@@ -1287,6 +1299,7 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
                   stroke-dasharray="144.51" stroke-dashoffset="0"></circle>
         </svg>
         <div class="num" id="timerNum" role="timer" aria-live="off">15</div>
+        <img class="timer-bolt" src="assets/icons/logo-bolt.png" alt="" draggable="false">
       </div>
     </div>
 
@@ -3414,6 +3427,7 @@ const Sound = (() => {
   let ctx = null, master = null, muted = false, platformAudio = true;
   const CORRECT_BASE = [523.25, 659.25, 783.99, 1046.5];     // C5 E5 G5 C6
   const CORRECT_SCALE = [0, 2, 4, 5, 7, 9, 11, 12];          // semitones up, per answer in a row
+  const TICK_HZ = [0, 1319, 1175, 1047, 988, 880];           // by whole seconds left: A5 at 5 s up to E6 at 1 s
 
   /** Silent if the player muted us, or if YouTube has muted the Playable. */
   function silent() { return muted || !platformAudio; }
@@ -3507,7 +3521,19 @@ const Sound = (() => {
     },
     wrong()   { sweep(320, 90, 0.42, "sawtooth", 0.2); tone(148, 0, 0.3, "square", 0.12); },
     timeout() { tone(392, 0, 0.18, "square", 0.16); tone(294, 0.16, 0.34, "square", 0.16); },
-    tick()    { tone(880, 0, 0.07, "square", 0.12); },
+    /** The countdown tick. Given the whole seconds left it climbs a step a
+        second over the last five; with no argument it is the plain A5. The
+        higher steps are eased off a little, since they carry further. */
+    tick(left) {
+      const f = TICK_HZ[left] || 880;
+      tone(f, 0, 0.07, "square", 0.12 * Math.sqrt(880 / f));
+    },
+    /** A quick upward zip for a right answer in the last three seconds. It
+        sits under the answer arpeggio, which starts at the same moment. */
+    clutch() {
+      sweep(330, 1760, 0.16, "square", 0.07);
+      sweep(660, 2093, 0.13, "triangle", 0.12, 0.09);
+    },
     start()   { [392, 523.25, 659.25].forEach((f, i) => tone(f, i * 0.08, 0.24, "triangle", 0.22)); },
     finish(good) {
       const notes = good ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [440, 392, 349.23, 293.66];
@@ -3812,7 +3838,7 @@ const STR_EN = {
   correct: "Correct!", timeUp: "Time's up!", notQuite: "Not quite",
   inARow: "{n} in a row!", pts: "+{n} pts",
   hintFast: "Faster answers earn more bonus points",
-  next: "NEXT QUESTION →", seeResults: "SEE RESULTS →", fast: "FAST!",
+  next: "NEXT QUESTION →", seeResults: "SEE RESULTS →", fast: "FAST!", clutch: "CLUTCH!",
   ptsBase: "100 base", ptsSpeed: "{n} speed", ptsStreak: "{n} streak",
   answerIs: "The answer is {a}.",
   combo3: "On fire!", combo5: "Blazing!", combo7: "Unstoppable!", combo10: "Legendary!",
@@ -3946,6 +3972,12 @@ const MAX_SPEED_BONUS = 50;
 const STREAK_STEP = 10;
 const MAX_STREAK_BONUS = 50;
 const RING_LEN = 2 * Math.PI * 23;
+// Two tags on the floating points, both for show and worth no points: FAST for
+// an answer in the first seconds of a question, CLUTCH for one in the last.
+const FAST_SECS = 3;
+const CLUTCH_SECS = 3;
+// The chips UI.floatPoints can show, in the order they win one of its two places.
+const FLOAT_TAG_KINDS = ["x2", "clutch", "fast", "best", "mult"];
 
 const state = {
   category: "mixed",
@@ -4814,8 +4846,9 @@ const UI = {
   /**
    * Runs every frame while a question is open, so it only writes what changed:
    * the ring each frame (a paint, no layout), the number once a second, and the
-   * colour classes at the 5 s and 3 s marks. Writing the text every frame
-   * forced a layout per frame.
+   * zone classes when the zone changes: the bolt badge while an answer still
+   * earns the FAST tag, then the colours at the 5 s and 3 s marks. Writing the
+   * text every frame forced a layout per frame.
    */
   setTimerDisplay(secs) {
     const clamped = Math.max(0, Math.min(TIME_LIMIT, secs));
@@ -4823,10 +4856,12 @@ const UI = {
     $("timerBar").style.strokeDashoffset = (RING_LEN * (1 - ratio)).toFixed(2);
     const whole = Math.ceil(clamped);
     if (whole !== UI._timerWhole) { UI._timerWhole = whole; $("timerNum").textContent = whole; }
-    const zone = clamped <= 3 ? "danger" : clamped <= 5 ? "warn" : "";
+    const zone = clamped <= 3 ? "danger" : clamped <= 5 ? "warn"
+               : (TIME_LIMIT - clamped <= FAST_SECS && !state.locked) ? "fast" : "";
     if (zone !== UI._timerZone) {
       UI._timerZone = zone;
       const el = $("timerEl");
+      el.classList.toggle("fast", zone === "fast");
       el.classList.toggle("warn", zone === "warn");
       el.classList.toggle("danger", zone === "danger");
       $("quiz").classList.toggle("urgent", zone === "danger" && !state.locked);
@@ -4885,19 +4920,40 @@ const UI = {
     }
   },
 
-  /** `at` is an element or an already-measured DOMRect. */
-  floatPoints(points, at, fast) {
+  /**
+   * The points that float up from an answer, with up to two chips under them.
+   * `at` is an element or an already-measured DOMRect. `tags` is a list of
+   * { kind, text }; empty slots (false, null) are skipped, so callers can write
+   * `fast && { kind: "fast", text: t("fast") }`. The kinds, in the order they
+   * win a place: "x2", then "clutch" or "fast", then "best", then "mult".
+   * Anything past the second chip is dropped.
+   *
+   * The float is centred on `at` but kept on screen: its width is estimated
+   * from the text and the browser clamps the position (CSS clamp), so there
+   * is nothing to measure here.
+   */
+  floatPoints(points, at, tags) {
     const rect = at.getBoundingClientRect ? at.getBoundingClientRect() : at;
     const node = document.createElement("div");
-    node.className = "float-pts" + (fast ? " fast" : "");
+    node.className = "float-pts";
     node.textContent = "+" + points;
-    if (fast) {
-      const tag = document.createElement("span");
-      tag.className = "fast-tag";
-      tag.textContent = t("fast");
-      node.appendChild(tag);
-    }
-    node.style.left = (rect.left + rect.width / 2) + "px";
+    const chips = (tags || []).filter(Boolean)
+      .map((tag, i) => ({ tag: tag, at: i, rank: FLOAT_TAG_KINDS.indexOf(tag.kind) }))
+      .sort((a, b) => ((a.rank < 0 ? 99 : a.rank) - (b.rank < 0 ? 99 : b.rank)) || (a.at - b.at))
+      .slice(0, 2);
+    // Half the float's width in em of its own font: the number at about .58em
+    // a character, a chip at about .42em a character plus its padding.
+    let half = (String(points).length + 1) * 0.29;
+    chips.forEach((c) => {
+      const chip = document.createElement("span");
+      chip.className = "float-tag";
+      chip.dataset.kind = c.tag.kind;
+      chip.textContent = c.tag.text;
+      node.appendChild(chip);
+      half = Math.max(half, String(c.tag.text).length * 0.21 + 0.4);
+    });
+    const edge = (half + 0.25).toFixed(2) + "em";
+    node.style.left = "clamp(" + edge + "," + (rect.left + rect.width / 2).toFixed(1) + "px,calc(100vw - " + edge + "))";
     node.style.top = (rect.top + rect.height / 2) + "px";
     document.body.appendChild(node);
     setTimeout(() => node.remove(), 1000);
@@ -5177,7 +5233,7 @@ const Game = {
 
       const whole = Math.ceil(left);
       if (whole !== state.lastTickSecond) {
-        if (state.lastTickSecond !== null && whole <= 5 && whole > 0) Sound.tick();
+        if (state.lastTickSecond !== null && whole <= 5 && whole > 0) Sound.tick(whole);
         state.lastTickSecond = whole;
       }
 
@@ -5221,15 +5277,26 @@ const Game = {
       const btn = document.querySelector('#answers .ans[data-idx="' + idx + '"]');
       const rect = btn ? btn.getBoundingClientRect() : null;
       UI.revealAnswers(idx, q.correctIndex);
-      const fast = TIME_LIMIT - timeLeft <= 3;
-      if (rect) { UI.floatPoints(points, rect, fast); UI.burst(rect); }
+      // Two tags, never both: FAST for an answer in the first three seconds,
+      // CLUTCH for one in the last three. Neither is worth any points.
+      const fast = TIME_LIMIT - timeLeft <= FAST_SECS;
+      const clutch = !fast && timeLeft <= CLUTCH_SECS;
+      if (rect) {
+        UI.floatPoints(points, rect, [
+          fast && { kind: "fast", text: t("fast") },
+          clutch && { kind: "clutch", text: t("clutch") }
+        ]);
+        UI.burst(rect);
+      }
+      if (clutch) Sound.clutch();
       UI.setHeat(heatOf(state.streak));
       UI.animateScore();
       UI.bump($("streakBox"), 1.12);
       UI.haptic(12);
       const combo = [3, 5, 7, 10].indexOf(state.streak) !== -1 ? t("combo" + state.streak)
                   : (state.streak > 10 && state.streak % 5 === 0 ? t("inARow", { n: state.streak }) : "");
-      if (combo) { UI.banner(combo, "fire"); UI.flash("good"); UI.haptic([15, 40, 15]); }
+      if (combo) { UI.banner(combo, "fire"); UI.haptic([15, 40, 15]); }
+      if (combo || clutch) UI.flash("good");
 
       const parts = [t("ptsBase")];
       if (speedBonus > 0) parts.push(t("ptsSpeed", { n: speedBonus }));
@@ -5609,7 +5676,7 @@ const Blocks = (() => {
       fill.classList.toggle("warn", timeLeft <= 5 && timeLeft > 3);
       fill.classList.toggle("danger", timeLeft <= 3);
       const whole = Math.ceil(timeLeft);
-      if (whole !== lastTick) { if (lastTick !== null && whole <= 5 && whole > 0) Sound.tick(); lastTick = whole; }
+      if (whole !== lastTick) { if (lastTick !== null && whole <= 5 && whole > 0) Sound.tick(whole); lastTick = whole; }
       if (timeLeft <= 0) { answer(-1); return; }
       rafId = requestAnimationFrame(frame);
     };
@@ -5994,6 +6061,8 @@ const Blocks = (() => {
         place(grid[c][r], true);
       }
       if (opts.sinceRise != null) { sinceRise = opts.sinceRise; renderHud(); }
+      // the open question's clock: it keeps running from here
+      if (opts.timeLeft != null && q && !locked) { timeLeft = opts.timeLeft; endsAt = performance.now() + timeLeft * 1000; }
       if (opts.clearColumn != null) {
         const c = opts.clearColumn;
         for (let r = 0; r < ROWS; r++) if (grid[c][r]) { grid[c][r].el.remove(); grid[c][r] = null; }
@@ -6223,6 +6292,13 @@ if (/[?&]debug\b/.test(location.search)) {
     wrong() { Game.answer((state.round[state.index].correctIndex + 1) % 4); },
     next() { Game.next(); },
     streak(n) { state.streak = n; UI.setHeat(heatOf(n)); },   // as if n answers in a row had just landed
+    /** Put the open question's clock at `secs` left; it keeps running from there. */
+    clock(secs) {
+      if (state.locked) return;
+      state.endsAt = performance.now() + secs * 1000;
+      state.timeLeft = secs;
+      UI.setTimerDisplay(secs);
+    },
     results() { Game.end(); },
     startBlocks() { Blocks.start(); },
     pickBlocks() { document.querySelector("#bkBoard .bk-block").click(); },

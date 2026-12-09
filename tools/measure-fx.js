@@ -30,7 +30,9 @@ const SCENARIOS = [
   { name: "correct + combo 5",  setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.streak(4); }); }, fire: "__dbg.correct()" },
   // The tenth answer in a row: heat steps from 3 to 4, the glow starts to pulse and the banner fires.
   { name: "correct at heat 4",  setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.streak(9); }); }, fire: "__dbg.correct()" },
-  { name: "wrong answer",      setup: async (p) => { await p.evaluate(() => __dbg.startQuiz()); }, fire: "__dbg.wrong()" },
+  // A right answer in the last three seconds: the red glow stops, and the CLUTCH chip and a gold flash fire.
+  { name: "correct + clutch",   setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.clock(3); }); }, fire: "__dbg.correct()" },
+  { name: "wrong answer",     setup: async (p) => { await p.evaluate(() => __dbg.startQuiz()); }, fire: "__dbg.wrong()" },
   { name: "next question",      setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.correct(); }); }, fire: "__dbg.next()" },
   { name: "results reveal",     setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.correct(); }); }, fire: "__dbg.results()" },
   { name: "blocks: idle board", setup: async (p) => { await p.evaluate(() => __dbg.startBlocks()); }, fire: "" },
