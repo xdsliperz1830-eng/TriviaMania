@@ -202,8 +202,18 @@ const sum = (o) => Object.keys(o).reduce((n, k) => n + o[k], 0);
     const colour = (i) => getComputedStyle(document.querySelectorAll('#catGrid .cat[data-cat="space"] .stars i')[i], "::after").backgroundColor;
     return [colour(0), colour(1), colour(2)];
   });
-  ck(gold[0] === "rgb(254, 196, 28)" && gold[1] === "rgb(255, 255, 255)" && gold[2] === "rgb(255, 255, 255)",
-     `the first pip is gold and the other two are not (${gold.join(" / ")})`);
+  // The Space card is still the selected one, and a selected card is gold itself:
+  // there the earned star is solid ink and the others are hollow.
+  ck(gold[0] === "rgb(4, 3, 53)" && gold[1] === "rgb(254, 196, 28)" && gold[2] === "rgb(254, 196, 28)",
+     `on the selected (gold) card the first pip is solid ink and the other two are hollow (${gold.join(" / ")})`);
+  await page.locator('#catGrid .cat[data-cat="history"]').click();
+  const plain = await page.evaluate(() => {
+    const colour = (i) => getComputedStyle(document.querySelectorAll('#catGrid .cat[data-cat="space"] .stars i')[i], "::after").backgroundColor;
+    return [colour(0), colour(1), colour(2)];
+  });
+  ck(plain[0] === "rgb(254, 196, 28)" && plain[1] === "rgb(255, 255, 255)" && plain[2] === "rgb(255, 255, 255)",
+     `on a white card the first pip is gold and the other two are white (${plain.join(" / ")})`);
+  await page.locator('#catGrid .cat[data-cat="space"]').click();
   ck((await page.locator('#catGrid .cat[data-cat="space"]').getAttribute("aria-label")).endsWith("1 of 3 stars"), "the card's name now says 1 of 3 stars");
   ck((await page.evaluate(() => window.__bumps.join())) === "space", "the Space card bumps once, and no other card does");
   await page.evaluate(() => { window.__bumps.length = 0; UI.refreshHome(); });
@@ -235,7 +245,7 @@ const sum = (o) => Object.keys(o).reduce((n, k) => n + o[k], 0);
   ck(sum(mixed) === 10 && Object.keys(asked).every((k) => mixed[k] === asked[k]) && Object.keys(mixed).length === Object.keys(asked).length,
      `a perfect Mixed round adds exactly one per question to the category it came from (${JSON.stringify(mixed)})`);
   const emptyH = (await goal(page)).h;
-  // The line's height is reserved: filling it moves nothing.
+  // With nothing to say the line takes no room; it is written before the screen opens.
   const shift = await page.evaluate(() => {
     const box = () => document.querySelector("#results .stat-grid").getBoundingClientRect().top;
     const hero = () => document.querySelector(".res-hero").offsetHeight;
@@ -245,8 +255,8 @@ const sum = (o) => Object.keys(o).reduce((n, k) => n + o[k], 0);
     UI.renderGoal({ earned: null, near: null }, 0);
     return { a, b };
   });
-  ck(emptyH > 0 && shift.b[2] === emptyH && shift.a[0] === shift.b[0] && shift.a[1] === shift.b[1],
-     `the line keeps its height when empty (${emptyH} px), so filling it moves nothing`);
+  ck(emptyH === 0 && shift.b[2] > 0 && shift.b[2] <= 20,
+     `an empty line takes no room (${emptyH} px), a filled one is a single line (${shift.b[2]} px)`);
   await page.context().close();
 
   /* ---------------- goal: nearly a star, then the star ---------------- */
@@ -555,10 +565,12 @@ const sum = (o) => Object.keys(o).reduce((n, k) => n + o[k], 0);
       await useLanguage(page, code);
       const worst = await page.evaluate(() => {
         const el = document.getElementById("resGoal"), fails = [];
-        const base = el.offsetHeight;
+        UI.renderGoal({ earned: null, near: { cat: "space", left: 2 } }, 0);
+        const base = el.offsetHeight;       // the height of a filled line
         const tryIt = (stars, gap) => {
           UI.renderGoal(stars, gap);
           if (el._pop) { el._pop.cancel(); el._pop = null; }
+          if (!el.textContent) { if (el.offsetHeight !== 0) fails.push("(an empty line takes room)"); return; }
           if (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight || el.offsetHeight !== base) fails.push(el.textContent);
         };
         Object.keys(CATEGORIES).forEach((cat) => {

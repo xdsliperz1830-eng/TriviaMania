@@ -562,7 +562,8 @@ async function blocks(browser) {
   await page.waitForFunction(() => document.querySelector("#blocks").classList.contains("active") && !Blocks.debug().over);
   const fresh = await page.evaluate(() => ({ best: Blocks.debug().best, passed: Blocks.debug().passedBest, gold: document.getElementById("bkBestBox").classList.contains("record"),
     shown: document.getElementById("bkBest").textContent }));
-  ck(fresh.best === 10 && !fresh.passed && !fresh.gold && fresh.shown === "10", "a new game starts with a plain Best box again (a game that was quit saves no best)");
+  ck(fresh.best > 10 && !fresh.passed && !fresh.gold && fresh.shown === String(fresh.best), `a best that was passed is kept when the game is quit, and the next game starts with a plain Best box (${fresh.best})`);
+  await page.evaluate(() => Blocks.testSetup({ best: 10 }));
   await page.evaluate(() => Blocks.testSetup({ autoPick: 0, group: 12 }));
   d = await pick(page, "#bkBoard .bk-block");
   await clearFx(page);

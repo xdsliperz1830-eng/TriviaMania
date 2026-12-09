@@ -398,10 +398,11 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   .cat-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
   /* Landscape has width to spare: question on the left, answers on the right,
      explanation across the bottom — so nothing has to scroll. */
-  .q-area{display:grid;grid-template-columns:38% 1fr;grid-template-areas:"card answers" "fb fb";
+  .q-area{display:grid;grid-template-columns:38% minmax(0,1fr);grid-template-areas:"card answers" "fb fb";
           gap:8px;align-content:start}
   .q-card{grid-area:card;position:relative;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
-  .answers{grid-area:answers;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;max-height:none;gap:8px;align-self:start}
+  .answers{grid-area:answers;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:min-content;max-height:none;gap:8px;align-self:start}
+  .ans .txt{overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
   .feedback{grid-area:fb;margin-top:0}
   .hud{gap:6px}
   .hud-stat{padding:5px 8px}
@@ -905,7 +906,10 @@ body{
 .bk-timer-fill.warn{background:var(--gold-2)}
 .bk-timer-fill.danger{background:var(--red)}
 .bk-sheet .q-text{font-size:1.05rem;margin:0 0 10px}
-.bk-answers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bk-answers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.bk-answers .ans .txt{overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+/* The narrowest phones: one column, so a long answer never runs off the sheet. */
+@media (max-width:359px){ .bk-answers{grid-template-columns:minmax(0,1fr)} .bk-answers .ans{min-height:44px;padding:7px 11px} }
 .bk-answers .ans{padding:10px 11px;font-size:.9rem;gap:9px;min-height:52px}
 .bk-answers .ans .key{width:24px;height:24px;font-size:.8rem}
 .bk-fb{min-height:1.2em;margin:8px 0 0;font-weight:900;font-size:.86rem;text-align:center;color:var(--ink)}
@@ -1167,9 +1171,15 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
 .cat[data-stars="1"] .stars i:nth-child(-n+1)::after,
 .cat[data-stars="2"] .stars i:nth-child(-n+2)::after,
 .cat[data-stars="3"] .stars i::after{background:var(--gold)}
-/* The results screen's goal line: one line whose height is reserved, so it can fill or stay empty without moving anything. */
+/* The selected card is gold itself: there an earned star is solid ink and an unearned one is hollow. */
+.cat.selected .stars i::after{background:var(--gold)}
+.cat.selected[data-stars="1"] .stars i:nth-child(-n+1)::after,
+.cat.selected[data-stars="2"] .stars i:nth-child(-n+2)::after,
+.cat.selected[data-stars="3"] .stars i::after{background:var(--ink)}
+/* The results screen's goal line: one line, written before the screen opens; with nothing to say it takes no room. */
 .res-goal{margin:10px 0 0;height:1.12rem;line-height:1.12rem;font-size:.86rem;font-weight:900;color:var(--ink-soft);
   display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.res-goal:empty{display:none}
 .res-goal.won{color:var(--ink)}
 .res-goal.won::before{content:"";flex:0 0 auto;width:1.05em;height:1.05em;background:var(--gold-2)}
 /* A long line (a long category name, in a wordier language) on a narrow phone: smaller type, same height. */
@@ -3490,6 +3500,7 @@ const Sound = (() => {
   const BLAST_SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];   // semitones over A4, a pentatonic run: one note a block
   const BLAST_GAP = 0.03;                                    // seconds between those notes; much closer and they blur into one
   const RECORD_AT = 0.6;                                     // seconds the new-best fanfare waits: the answer sound, shimmer included, is over by then
+  let fanfare = [];                                         // the record fanfare's notes, booked ahead, so they can be called off
   let rumbling = null;                                       // the gain of a rumble still sounding, so it can be cut short
 
   /** Silent if the player muted us, or if YouTube has muted the Playable. */
@@ -3523,6 +3534,7 @@ const Sound = (() => {
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(gain); gain.connect(master);
     osc.start(t); osc.stop(t + dur + 0.03);
+    return osc;
   }
 
   function sweep(from, to, dur, type, vol, start) {
@@ -3613,10 +3625,11 @@ const Sound = (() => {
         that set it off has finished (Block Blitz says when its blast has). */
     record(at) {
       const t0 = at == null ? RECORD_AT : at;
-      [0, 0.09, 0.18].forEach((d) => tone(783.99, t0 + d, 0.1, "triangle", 0.2));
-      tone(1046.5, t0 + 0.27, 0.7, "triangle", 0.14);
-      tone(1318.51, t0 + 0.27, 0.7, "triangle", 0.07);
-      tone(1567.98, t0 + 0.27, 0.7, "sine", 0.05);
+      fanfare = [0, 0.09, 0.18].map((d) => tone(783.99, t0 + d, 0.1, "triangle", 0.2)).concat([
+        tone(1046.5, t0 + 0.27, 0.7, "triangle", 0.14),
+        tone(1318.51, t0 + 0.27, 0.7, "triangle", 0.07),
+        tone(1567.98, t0 + 0.27, 0.7, "sine", 0.05)
+      ]).filter(Boolean);
     },
     /** A Block Blitz blast: one short note per block, climbing from A4, so a
         bigger group runs higher and for longer. Twelve notes at most (the top
@@ -3654,9 +3667,13 @@ const Sound = (() => {
       });
       rumbling = gain;
     },
-    /** Cut the rumble short: the player left before its row arrived. */
+    /** Call off what was booked ahead: the record fanfare (the round ended or
+        the player left before it played) and the rumble (its row never came). */
     hush() {
-      if (!rumbling || !ctx) return;
+      if (!ctx) return;
+      fanfare.forEach((o) => { try { o.stop(ctx.currentTime); } catch (e) {} });
+      fanfare = [];
+      if (!rumbling) return;
       rumbling.gain.cancelScheduledValues(ctx.currentTime);
       rumbling.gain.setValueAtTime(0, ctx.currentTime);
       rumbling = null;
@@ -3837,7 +3854,7 @@ const Music = (() => {
       const h = HOOK_AT[b][pos];
       if (h) {
         note(ctx, "triangle", hz(h[0]), t, STEP * h[1] * 0.95, 0.09, 0, true);
-        if (hot >= 4) note(ctx, "sine", hz(h[0] + 12), t, STEP * h[1] * 0.95, 0.04, 0, true);
+        if (hot >= 4 && h[0] + 12 <= 96) note(ctx, "sine", hz(h[0] + 12), t, STEP * h[1] * 0.95, 0.04, 0, true);
       }
     } else if (pos % 2 === 0) {
       note(ctx, "sine", hz(bar.chord[(pos / 2) % 3] + 12), t, STEP * 1.5, 0.05);
@@ -5539,6 +5556,7 @@ const Game = {
     $("nextBtn").disabled = true;
     try {
       await state.pending;
+      if (!state.roundActive || state.dailyKey !== key) return;   // quit meanwhile
       if (i >= state.round.length) { Game.end(); return; }
       const item = await Platform.daily.next(key, i);
       if (!state.roundActive || state.dailyKey !== key || state.index !== i - 1) return;   // quit meanwhile
@@ -5781,6 +5799,7 @@ const Game = {
     // not here: rebuilding it while the results screen opens cost a long frame.
     UI.renderResults(newBest, stars, gap);
     UI.showScreen("results");
+    Sound.hush();           // a record fanfare still to come gives way to the finish tune
     Sound.finish(state.correctCount >= state.round.length / 2);
 
     // Only the Daily Challenge is reported: it is the one round that is the
@@ -5807,6 +5826,11 @@ const Game = {
     // A server daily counts from its first question, so leaving keeps what was scored.
     if (state.server && state.roundActive) recordDaily(state.dailyKey, state.score, state.correctCount);
     state.server = false;
+    // A best passed in mid-round was celebrated on the spot, so it is kept even if the round is left.
+    if (state.roundActive && !state.daily && state.passedBest && state.score > loadBest(state.roundSize)) {
+      saveBest(state.roundSize, state.score);
+    }
+    Sound.hush();
     Game.stopTimer();
     $("quiz").classList.remove("urgent");
     cancelAnimationFrame(state.scoreRafId);
@@ -6288,6 +6312,7 @@ const Blocks = (() => {
         eachBlock(() => { empty = false; });
         if (empty) {
           score += CLEAR_BONUS;
+          Sound.hush();     // a fanfare from this blast would land on the jingle; the bonus books its own below
           // The bonus can be what passes the best. Nothing has been written
           // yet in this step, so the Best box can be read here; the fanfare
           // waits for the board-cleared jingle below.
@@ -6390,6 +6415,7 @@ const Blocks = (() => {
     $("bkOver").classList.add("show");
     UI.enter(document.querySelector(".bk-over-card"), { y: 30, scale: 0.9, duration: 380 });
     UI.haptic([40, 60, 40]);
+    Sound.hush();
     Sound.finish(score > 0);
     renderHud();
   }
@@ -6467,6 +6493,8 @@ const Blocks = (() => {
 
   function quit() {
     gen++;
+    // A best passed in mid-game was celebrated on the spot, so it is kept even if the game is left.
+    if (passedBest && score > best) { best = score; progress.best.blocks = score; markProgressDirty(); }
     clearInterval(idleTimer); idleTimer = null;
     resetIdle();
     setLive(false);
