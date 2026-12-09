@@ -32,9 +32,13 @@ const SCENARIOS = [
   { name: "correct at heat 4",  setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.streak(9); }); }, fire: "__dbg.correct()" },
   // A right answer in the last three seconds: the red glow stops, and the CLUTCH chip and a gold flash fire.
   { name: "correct + clutch",   setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.clock(3); }); }, fire: "__dbg.correct()" },
+  // A right answer to a golden question: doubled points with the x2 chip, the gold banner and the gold flash.
+  { name: "golden hit",         setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.golden(); }); }, fire: "__dbg.correct()" },
   { name: "wrong answer",     setup: async (p) => { await p.evaluate(() => __dbg.startQuiz()); }, fire: "__dbg.wrong()" },
   { name: "next question",      setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.correct(); }); }, fire: "__dbg.next()" },
-  { name: "results reveal",     setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.correct(); }); }, fire: "__dbg.results()" },
+  // The next question is a golden one: the badge turns gold and the sheen crosses the card once.
+  { name: "golden reveal",      setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.correct(); __dbg.golden(1); }); }, fire: "__dbg.next()" },
+  { name: "results reveal",    setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.correct(); }); }, fire: "__dbg.results()" },
   { name: "blocks: idle board", setup: async (p) => { await p.evaluate(() => __dbg.startBlocks()); }, fire: "" },
   { name: "blocks: pick group", setup: async (p) => { await p.evaluate(() => __dbg.startBlocks()); }, fire: "__dbg.pickBlocks()" },
   { name: "blocks: blast",      setup: async (p) => { await p.evaluate(() => { __dbg.startBlocks(); __dbg.pickBlocks(); }); }, fire: "__dbg.blastBlocks()" },

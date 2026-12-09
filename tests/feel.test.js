@@ -92,6 +92,7 @@ async function heat(browser) {
   await page.waitForFunction(() => document.querySelector("#quiz").classList.contains("active") && !state.locked);
   // Count how often the power-down is asked for, without changing what it does.
   await page.evaluate(() => {
+    __dbg.noGolden();      // an ordinary round: golden questions have their own sound, banner and suite (golden.test.js)
     window.__lost = 0;
     const real = Sound.streakLost;
     Sound.streakLost = function () { window.__lost++; return real.apply(this, arguments); };
@@ -171,10 +172,10 @@ async function heat(browser) {
   await page.locator("#quitBtn").click();
   await page.waitForFunction(() => document.querySelector("#home").classList.contains("active"));
   ck(await heatOn(page, "quiz") === "0" && await musicHeat(page) === 0, "quitting clears the heat");
-  await page.evaluate(() => { __dbg.startQuiz(); __dbg.streak(10); });
+  await page.evaluate(() => { __dbg.startQuiz(); __dbg.noGolden(); __dbg.streak(10); });
   await page.evaluate(() => __dbg.results());
   ck(await heatOn(page, "quiz") === "0" && await musicHeat(page) === 0, "the end of a round clears the heat");
-  await page.evaluate(() => { UI.setHeat(3); Game.quitToHome(); UI.setHeat(3); __dbg.startQuiz(); });
+  await page.evaluate(() => { UI.setHeat(3); Game.quitToHome(); UI.setHeat(3); __dbg.startQuiz(); __dbg.noGolden(); });
   ck(await heatOn(page, "quiz") === "0" && await musicHeat(page) === 0, "a new round starts cold whatever came before");
   ck(await page.evaluate(() => { Music.setHeat(9); const hi = Music.getHeat(); Music.setHeat(-2); return hi === 4 && Music.getHeat() === 0; }),
      "Music.setHeat keeps to 0-4");
@@ -258,7 +259,7 @@ async function heat(browser) {
 
   // Reduced motion: no glow at any level, on either screen.
   const calm = await openPage(browser, { reducedMotion: "reduce" });
-  await calm.evaluate(() => { __dbg.startQuiz(); __dbg.streak(10); });
+  await calm.evaluate(() => { __dbg.startQuiz(); __dbg.noGolden(); __dbg.streak(10); });
   ck(await heatOn(calm, "quiz") === "4", "(reduced motion: the heat level itself still follows the streak)");
   ck((await glow(calm, "quiz")).display === "none", "reduced motion hides the quiz glow");
   await calm.evaluate(() => { Game.quitToHome(); __dbg.startBlocks(); UI.setHeat(4); });
@@ -273,6 +274,7 @@ async function countdown(browser) {
   await page.locator("#playBtn").click();
   await page.waitForFunction(() => document.querySelector("#quiz").classList.contains("active") && !state.locked);
   await page.evaluate(() => {
+    __dbg.noGolden();      // an ordinary round, so every answer here has only the countdown's own chips and points
     window.__clutch = 0; window.__ticks = [];
     const zip = Sound.clutch, tick = Sound.tick;
     Sound.clutch = function () { window.__clutch++; return zip.apply(this, arguments); };
@@ -448,7 +450,7 @@ async function countdown(browser) {
     const small = await openPage(browser, { viewport: { width: w, height: h } });
     await small.evaluate(() => setLanguage("de"));
     await small.waitForFunction(() => I18n.code() === "de");
-    await small.evaluate(() => __dbg.startQuiz());
+    await small.evaluate(() => { __dbg.startQuiz(); __dbg.noGolden(); });
     await small.waitForFunction(() => document.querySelector("#quiz").classList.contains("active") && !state.locked);
     await small.waitForTimeout(350);
     const at = await small.evaluate(() => {
@@ -510,7 +512,7 @@ async function countdown(browser) {
 
   // Reduced motion: the badge is a still picture, and the flash stands down.
   const calm = await openPage(browser, { reducedMotion: "reduce" });
-  await calm.evaluate(() => __dbg.startQuiz());
+  await calm.evaluate(() => { __dbg.startQuiz(); __dbg.noGolden(); });
   await calm.waitForTimeout(100);
   ck(await calm.evaluate(() => document.getElementById("timerEl").classList.contains("fast") &&
        Number(getComputedStyle(document.querySelector("#timerEl .timer-bolt")).opacity) === 1),

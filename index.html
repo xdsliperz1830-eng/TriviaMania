@@ -1077,8 +1077,36 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
 .float-pts .float-tag[data-kind="clutch"]{background:var(--gold);color:var(--ink)}
 .float-pts .float-tag[data-kind="best"]{background:var(--blue)}
 .float-pts .float-tag[data-kind="mult"]{background:var(--orange);color:var(--ink)}
+/* Golden questions (double points, quiz rounds only). Gold ticks on the
+   progress bar mark them from the start of the round: built once a round and
+   never moved. The ink sides keep a tick visible once the gold fill has run
+   under it, and min() keeps the last one clear of the bar's rounded end. */
+.progress{position:relative}
+.gold-tick{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;pointer-events:none;
+  background:linear-gradient(180deg,#FFF3B8 0%,#FFF3B8 34%,var(--gold) 34%,var(--gold-2) 100%);box-shadow:0 0 0 2px var(--ink)}
+/* The question itself: a gold badge reading "<Category> x2" and a gold frame
+   inside the card's border, both still, so they also tell a player with
+   reduced motion. The sheen crosses the card once, on a transform. */
+#quiz.golden .cat-badge{background:var(--gold);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(196,106,0,.3)}
+#quiz.golden .q-card{box-shadow:inset 0 0 0 3px var(--gold),var(--bevel),var(--drop)}
+#quiz.golden .q-card::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,rgba(254,196,28,0),rgba(254,196,28,.5) 35%,rgba(255,255,255,.9) 50%,rgba(254,196,28,.5) 65%,rgba(254,196,28,0));
+  transform:translateX(-130%) skewX(-18deg);animation:goldSheen .6s ease-out .12s 1 both}
+@keyframes goldSheen{
+  0%{transform:translateX(-130%) skewX(-18deg);opacity:0}
+  15%,85%{opacity:1}
+  100%{transform:translateX(290%) skewX(-18deg);opacity:0}
+}
+/* the banner for a golden question answered right is gold, not red */
+.fx-banner[data-kind="gold"]{color:var(--ink);background:linear-gradient(180deg,#FFD84A 0%,var(--gold) 45%,var(--gold-2) 100%);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.55),inset 0 -5px 0 rgba(196,106,0,.3),0 5px 0 var(--ink);
+  text-shadow:0 1px 0 rgba(255,255,255,.5)}
+/* the recap row of a golden question answered right */
+.rev-row.gold .dot{background:var(--gold);color:var(--ink)}
+.rev-row .x2{flex:0 0 auto;padding:1px 7px;border-radius:999px;font-size:.7rem;font-weight:900;
+  background:var(--gold);color:var(--ink);border:2px solid var(--ink)}
 @media (prefers-reduced-motion:reduce){
-  .fx-banner,.fx-flash,#quiz::after,#quiz::before,#blocks::before{display:none}
+  .fx-banner,.fx-flash,#quiz::after,#quiz::before,#blocks::before,#quiz.golden .q-card::after{display:none}
 }
 
 /* Translated labels run longer than "Score" and "Streak": less padding and
@@ -1291,7 +1319,7 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
     </div>
 
     <div class="progress-row">
-      <div class="progress"><div class="fill" id="progFill"></div></div>
+      <div class="progress" id="progBar"><div class="fill" id="progFill"></div></div>
       <div class="timer" id="timerEl">
         <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true">
           <circle class="track" cx="27" cy="27" r="23" fill="none" stroke-width="5"></circle>
@@ -3497,6 +3525,16 @@ const Sound = (() => {
       applyGain();
     },
     click()   { tone(520, 0, 0.07, "triangle", 0.18); },
+    /** A golden question arrives: a quick run up a D chord (A5 to A6) that
+        rings on as a soft bell. A different chord from the answer arpeggio,
+        so the two are never mistaken, and it starts just after the Next
+        button's click. Nothing over A6. */
+    golden() {
+      const at = 0.07;
+      [880, 1174.66, 1479.98, 1760].forEach((f, i) => tone(f, at + i * 0.05, 0.16, "triangle", 0.17));
+      tone(1760, at + 0.2, 0.5, "sine", 0.12);
+      tone(1760 * 1.004, at + 0.2, 0.5, "sine", 0.05);       // a few Hz sharp: the two beat, like a struck bell
+    },
     /** The arpeggio climbs a major scale, one step per answer in a row, and
         stops one octave up: past that it would turn shrill on a phone speaker.
         From five in a row a quiet shimmer rings on the top note. */
@@ -3885,7 +3923,8 @@ const STR_EN = {
   inARow: "{n} in a row!", pts: "+{n} pts",
   hintFast: "Faster answers earn more bonus points",
   next: "NEXT QUESTION →", seeResults: "SEE RESULTS →", fast: "FAST!", clutch: "CLUTCH!",
-  ptsBase: "100 base", ptsSpeed: "{n} speed", ptsStreak: "{n} streak",
+  ptsBase: "100 base", ptsSpeed: "{n} speed", ptsStreak: "{n} streak", ptsGolden: "x2 golden",
+  goldenHit: "Golden! x2", goldenAria: "Golden question: double points",
   answerIs: "The answer is {a}.",
   combo3: "On fire!", combo5: "Blazing!", combo7: "Unstoppable!", combo10: "Legendary!",
   tier100: "Flawless Blast!", tier100m: "A perfect round. You did not miss a single question.",
@@ -4042,7 +4081,8 @@ const state = {
   scoreRafId: null,
   endsAt: 0,
   lastTickSecond: null,
-  results: []
+  results: [],
+  golden: new Set()       // indices of this round's golden questions (double points); always empty in a Daily Challenge
 };
 
 /* ---- progress -----------------------------------------------------------
@@ -4288,6 +4328,33 @@ function buildRound(catKey, requested) {
     };
   });
 }
+
+/**
+ * Which questions of an n-question quiz round are golden (worth double), as a
+ * Set of indices. One for every five questions (1, 2, 4, 6 for 5, 10, 20, 30),
+ * so every round of a length has the same number and scores stay comparable.
+ * The last question is always one, so a round ends on its biggest moment; the
+ * rest are drawn at random, never the first question and never two in a row.
+ * Quiz rounds only: the Daily Challenge never calls this.
+ */
+function pickGolden(n) {
+  const golden = new Set();
+  if (n < 2) return golden;                       // a one-question round: its last question is also its first
+  golden.add(n - 1);
+  const room = n - 3;                             // the others come from indices 1 to n-3, clear of both ends
+  const extra = Math.max(0, Math.min(Math.max(1, Math.floor(n / 5)) - 1, Math.floor((room + 1) / 2)));
+  if (extra < 1) return golden;
+  // Draw from a range shortened by one place per pick after the first, then
+  // move the i-th smallest up by i: that opens a gap after every pick, and
+  // every spread without neighbours is equally likely.
+  const slots = [];
+  for (let i = 1; i <= room - (extra - 1); i++) slots.push(i);
+  shuffle(slots).slice(0, extra).sort((a, b) => a - b).forEach((s, i) => golden.add(s + i));
+  return golden;
+}
+
+/** Is the open question a golden one? Never in a Daily Challenge, whatever the set holds. */
+const isGolden = () => !state.daily && state.golden.has(state.index);
 
 /* ---- daily challenge ---------------------------------------------------
    Everyone gets the same ten questions on a given day, one from each
@@ -4752,6 +4819,21 @@ const UI = {
     $("blocks").dataset.heat = level;
   },
 
+  /** The gold ticks on the progress bar, one over each golden question's
+      stretch of it. Built once when a round starts (none in a Daily
+      Challenge) and left alone until the next round. */
+  renderGoldTicks() {
+    const bar = $("progBar"), n = state.round.length;
+    bar.querySelectorAll(".gold-tick").forEach((el) => el.remove());
+    Array.from(state.daily ? [] : state.golden).sort((a, b) => a - b).forEach((idx) => {
+      const tick = document.createElement("i");
+      tick.className = "gold-tick";
+      tick.dataset.q = idx + 1;
+      tick.style.left = "min(" + ((idx + 0.5) / n * 100).toFixed(2) + "%,calc(100% - 5px))";
+      bar.appendChild(tick);
+    });
+  },
+
   /** Progress slides with a transform (compositor only); width would relayout every frame of the transition. */
   setProgress(frac) {
     const fill = $("progFill");
@@ -4784,8 +4866,8 @@ const UI = {
     ], { duration: o.duration || 280, delay: o.delay || 0, easing: "cubic-bezier(.2,.9,.3,1.15)", fill: "backwards" });
   },
 
-  /** A big banner across the middle ("On fire!"), one reused element. */
-  banner(text, icon) {
+  /** A big banner across the middle ("On fire!"), one reused element. `kind` picks its colour: red unless "gold". */
+  banner(text, icon, kind) {
     if (reducedMotion()) return;
     let b = UI._banner;
     if (!b) {
@@ -4794,6 +4876,7 @@ const UI = {
       b.setAttribute("aria-hidden", "true");
       document.body.appendChild(b);
     }
+    b.dataset.kind = kind || "";
     b.innerHTML = (icon ? '<img class="ico" src="' + ICON_DIR + icon + '.png" alt="">' : "") + "<span></span>";
     b.lastChild.textContent = text;
     if (!b.animate) return;
@@ -4864,7 +4947,20 @@ const UI = {
     const q = state.round[state.index];
     const cat = CATEGORIES[q.category];
 
-    setIconText($("catBadge"), cat.icon, cat.name);
+    // A golden question says so on its badge ("Science x2", in gold): words
+    // and a colour that stay put, so nobody needs the sheen or a banner to
+    // know. Its sound is played by Game.showCurrent, not here.
+    const gold = isGolden();
+    const badge = $("catBadge");
+    $("quiz").classList.toggle("golden", gold);
+    setIconText(badge, cat.icon, gold ? cat.name + " x2" : cat.name);
+    if (gold) {
+      badge.title = t("goldenAria");
+      badge.setAttribute("aria-label", cat.name + ". " + t("goldenAria"));
+    } else {
+      badge.removeAttribute("title");
+      badge.removeAttribute("aria-label");
+    }
     $("qText").textContent = q.text;
 
     const wrap = $("answers");
@@ -5074,9 +5170,10 @@ const UI = {
     list.innerHTML = "";
     state.results.forEach((r, i) => {
       const row = document.createElement("div");
-      row.className = "rev-row " + (r.correct ? "ok" : "no");
+      const gold = r.correct && r.golden;          // a golden question answered right: a gold mark and "x2"
+      row.className = "rev-row " + (r.correct ? "ok" : "no") + (gold ? " gold" : "");
       row.innerHTML = '<span class="dot">' + (r.correct ? "✓" : "✗") + '</span>' +
-                      '<span class="q"></span>';
+                      '<span class="q"></span>' + (gold ? '<span class="x2">x2</span>' : "");
       row.querySelector(".q").textContent = (i + 1) + ". " + r.question;
       list.appendChild(row);
     });
@@ -5246,6 +5343,10 @@ const Game = {
     state.results = [];
     state.locked = false;
     UI.setHeat(0);
+    // Golden questions belong to quiz rounds. A Daily Challenge, scored here
+    // or by the server, has none: its points must be the same for everyone.
+    state.golden = state.daily ? new Set() : pickGolden(state.round.length);
+    UI.renderGoldTicks();
 
     $("scoreVal").textContent = "0";
     UI.setProgress(0);
@@ -5256,6 +5357,9 @@ const Game = {
   showCurrent() {
     state.locked = false;
     UI.renderQuestion();
+    // A golden question announces itself with a sound and a double tap. No
+    // banner: it would sit over the answers while the clock is running.
+    if (isGolden()) { Sound.golden(); UI.haptic([10, 30, 10]); }
     Game.startTimer();
   },
 
@@ -5305,6 +5409,7 @@ const Game = {
     const q = state.round[state.index];
     const timeLeft = Math.max(0, state.timeLeft);
     const isCorrect = idx === q.correctIndex;
+    const golden = isGolden();              // never true in a Daily Challenge
     let points = 0;
 
     if (isCorrect) {
@@ -5314,7 +5419,7 @@ const Game = {
 
       const speedBonus = Math.round(MAX_SPEED_BONUS * (timeLeft / TIME_LIMIT));
       const streakBonus = Math.min(MAX_STREAK_BONUS, (state.streak - 1) * STREAK_STEP);
-      points = BASE_POINTS + speedBonus + streakBonus;
+      points = (BASE_POINTS + speedBonus + streakBonus) * (golden ? 2 : 1);
       state.score += points;
 
       Sound.correct(state.streak);
@@ -5329,6 +5434,7 @@ const Game = {
       const clutch = !fast && timeLeft <= CLUTCH_SECS;
       if (rect) {
         UI.floatPoints(points, rect, [
+          golden && { kind: "x2", text: "x2" },
           fast && { kind: "fast", text: t("fast") },
           clutch && { kind: "clutch", text: t("clutch") }
         ]);
@@ -5341,12 +5447,16 @@ const Game = {
       UI.haptic(12);
       const combo = [3, 5, 7, 10].indexOf(state.streak) !== -1 ? t("combo" + state.streak)
                   : (state.streak > 10 && state.streak % 5 === 0 ? t("inARow", { n: state.streak }) : "");
+      // One banner an answer: a streak milestone first, otherwise the golden hit
+      // (which still has its x2 chip, the gold flash and the itemised line).
       if (combo) { UI.banner(combo, "fire"); UI.haptic([15, 40, 15]); }
-      if (combo || clutch) UI.flash("good");
+      else if (golden) { UI.banner(t("goldenHit"), "tier-star", "gold"); UI.haptic([15, 40, 15]); }
+      if (combo || clutch || golden) UI.flash("good");
 
       const parts = [t("ptsBase")];
       if (speedBonus > 0) parts.push(t("ptsSpeed", { n: speedBonus }));
       if (streakBonus > 0) parts.push(t("ptsStreak", { n: streakBonus }));
+      if (golden) parts.push(t("ptsGolden"));
       UI.showFeedback("correct", points, parts.join(" · ") + " — " + q.explanation);
     } else {
       const lostStreak = state.streak >= 3;
@@ -5361,7 +5471,7 @@ const Game = {
       UI.showFeedback("wrong", 0, t("answerIs", { a: correctText }) + " " + q.explanation);
     }
 
-    state.results.push({ question: q.text, correct: isCorrect });
+    state.results.push({ question: q.text, correct: isCorrect, golden: golden });
     UI.setTimerDisplay(timeLeft);
     UI.renderHud();
     if (state.server) Game.report(q.options[idx] ? q.options[idx].ai : -1);
@@ -5386,7 +5496,7 @@ const Game = {
     UI.shake(document.querySelector("#quiz .q-card"), 5);
     UI.haptic(60);
     UI.showFeedback("timeout", 0, t("answerIs", { a: q.options[q.correctIndex].text }) + " " + q.explanation);
-    state.results.push({ question: q.text, correct: false });
+    state.results.push({ question: q.text, correct: false, golden: isGolden() });
     UI.renderHud();
     if (state.server) Game.report(-1);
   },
@@ -6398,6 +6508,24 @@ if (/[?&]debug\b/.test(location.search)) {
       state.endsAt = performance.now() + secs * 1000;
       state.timeLeft = secs;
       UI.setTimerDisplay(secs);
+    },
+    /** Make a question of the round golden: the open one, or the one `ahead`
+        places on (1 = the next). Redraws the ticks, and the open question if
+        it is still unanswered, without the arrival sound. */
+    golden(ahead) {
+      const i = state.index + (ahead || 0);
+      if (i < 0 || i >= state.round.length) return;
+      state.golden.add(i);
+      UI.renderGoldTicks();
+      if (i === state.index && !state.locked) UI.renderQuestion();
+    },
+    /** Make this round an ordinary one, with no golden questions: for tests of
+        other things that need every question to score and look the same. */
+    noGolden() {
+      const open = isGolden();
+      state.golden.clear();
+      UI.renderGoldTicks();
+      if (open && !state.locked) UI.renderQuestion();
     },
     results() { Game.end(); },
     startBlocks() { Blocks.start(); },
