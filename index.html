@@ -1035,11 +1035,15 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
    ============================================================ */
 .fx-banner{position:fixed;left:50%;top:38%;z-index:45;pointer-events:none;opacity:0;
   display:flex;align-items:center;gap:.3em;padding:.25em .7em .25em .45em;border-radius:999px;
-  font-family:"Lilita One","Nunito",sans-serif;font-size:2rem;letter-spacing:.5px;white-space:nowrap;
+  font-family:"Lilita One","Nunito",sans-serif;font-size:min(2rem,8.3vw);letter-spacing:.5px;white-space:nowrap;
+  max-width:94vw;
   color:#fff;background:linear-gradient(180deg,#FF6B85,var(--red));border:3px solid var(--ink);
   box-shadow:inset 0 3px 0 rgba(255,255,255,.4),inset 0 -5px 0 rgba(120,0,30,.3),0 5px 0 var(--ink);
   text-shadow:0 2px 0 rgba(4,3,53,.5);transform:translate(-50%,-50%)}
-.fx-banner .ico{width:1.3em;height:1.3em;vertical-align:0}
+.fx-banner .ico{width:1.3em;height:1.3em;vertical-align:0;flex:0 0 auto}
+/* The text is sized to fit a 320 px phone in every language (the font shrinks
+   with the screen below 386 px); the ellipsis is only a backstop. */
+.fx-banner span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .fx-flash{position:fixed;inset:0;z-index:44;pointer-events:none;opacity:0}
 /* Edge glows are radial gradients, not blurred box-shadows: a full-screen blur
    was costly to rasterise, a gradient is cheap. */
@@ -1075,7 +1079,7 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
   max-width:calc(100vw - 12px);overflow:hidden;text-overflow:ellipsis}
 .float-pts .float-tag[data-kind="x2"]{background:var(--ink);color:var(--gold);border-color:var(--gold)}
 .float-pts .float-tag[data-kind="clutch"]{background:var(--gold);color:var(--ink)}
-.float-pts .float-tag[data-kind="best"]{background:var(--blue)}
+.float-pts .float-tag[data-kind="best"]{background:linear-gradient(180deg,#FFD84A 0%,var(--gold) 45%,var(--gold-2) 100%);color:var(--ink)}
 .float-pts .float-tag[data-kind="mult"]{background:var(--orange);color:var(--ink)}
 /* Golden questions (double points, quiz rounds only). Gold ticks on the
    progress bar mark them from the start of the round: built once a round and
@@ -1101,6 +1105,11 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
 .fx-banner[data-kind="gold"]{color:var(--ink);background:linear-gradient(180deg,#FFD84A 0%,var(--gold) 45%,var(--gold-2) 100%);
   box-shadow:inset 0 3px 0 rgba(255,255,255,.55),inset 0 -5px 0 rgba(196,106,0,.3),0 5px 0 var(--ink);
   text-shadow:0 1px 0 rgba(255,255,255,.5)}
+/* Race your best: once the score has passed the best score the round started
+   with, its box turns gold and stays gold to the end of the round (the Best
+   box in Block Blitz). A still colour, so reduced motion keeps it. */
+#scoreBox.record,#bkBestBox.record{background:var(--gold);border-color:var(--ink);box-shadow:var(--bevel-gold),var(--drop-sm)}
+#scoreBox.record #scoreVal{color:var(--ink)}
 /* the recap row of a golden question answered right */
 .rev-row.gold .dot{background:var(--gold);color:var(--ink)}
 .rev-row .x2{flex:0 0 auto;padding:1px 7px;border-radius:999px;font-size:.7rem;font-weight:900;
@@ -1311,7 +1320,7 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
   <!-- ============================ QUIZ ============================ -->
   <section id="quiz" class="screen" data-heat="0" aria-label="Quiz" data-i18n-attr="aria-label=tabQuiz">
     <div class="hud">
-      <div class="hud-stat"><span class="lab" data-i18n="score">Score</span><span class="val" id="scoreVal">0</span></div>
+      <div class="hud-stat" id="scoreBox"><span class="lab" data-i18n="score">Score</span><span class="val" id="scoreVal">0</span></div>
       <div class="hud-stat"><span class="lab" data-i18n="question">Question</span><span class="val" id="qNum">1/10</span></div>
       <div class="hud-stat" id="streakBox"><span class="lab" data-i18n="streak">Streak</span><span class="val"><img class="ico" src="assets/icons/fire.png" alt="" draggable="false"><span id="streakVal">0</span></span></div>
       <button id="muteBtn2" class="icon-btn" aria-label="Mute or unmute sound" title="Sound on/off" data-i18n-attr="aria-label=soundAria,title=soundTitle"><img class="ico" src="assets/icons/sound-on.png" alt="" draggable="false"></button>
@@ -1385,7 +1394,7 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
   <section id="blocks" class="screen" data-heat="0" aria-label="Block Blitz">
     <div class="hud">
       <div class="hud-stat"><span class="lab" data-i18n="score">Score</span><span class="val" id="bkScore">0</span></div>
-      <div class="hud-stat"><span class="lab" data-i18n="bestShort">Best</span><span class="val" id="bkBest">0</span></div>
+      <div class="hud-stat" id="bkBestBox"><span class="lab" data-i18n="bestShort">Best</span><span class="val" id="bkBest">0</span></div>
       <div class="hud-stat" id="bkStreakBox"><span class="lab" data-i18n="streak">Streak</span><span class="val"><img class="ico" src="assets/icons/fire.png" alt="" draggable="false"><span id="bkStreak">0</span></span></div>
       <button id="bkQuit" class="icon-btn" aria-label="Quit to home" title="Quit" data-i18n-attr="aria-label=quitAria,title=quit"><img class="ico" src="assets/icons/cross.png" alt="" draggable="false"></button>
     </div>
@@ -3458,6 +3467,7 @@ const Sound = (() => {
   const TICK_HZ = [0, 1319, 1175, 1047, 988, 880];           // by whole seconds left: A5 at 5 s up to E6 at 1 s
   const BLAST_SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];   // semitones over A4, a pentatonic run: one note a block
   const BLAST_GAP = 0.03;                                    // seconds between those notes; much closer and they blur into one
+  const RECORD_AT = 0.6;                                     // seconds the new-best fanfare waits: the answer sound, shimmer included, is over by then
   let rumbling = null;                                       // the gain of a rumble still sounding, so it can be cut short
 
   /** Silent if the player muted us, or if YouTube has muted the Playable. */
@@ -3574,6 +3584,17 @@ const Sound = (() => {
     clutch() {
       sweep(330, 1760, 0.16, "square", 0.07);
       sweep(660, 2093, 0.13, "triangle", 0.12, 0.09);
+    },
+    /** A new best score, in mid-round: three quick G5s and a leap up to a
+        ringing C chord (C6, E6, G6), the shape of a fanfare. It starts `at`
+        seconds from now, 0.6 s unless told otherwise: once the answer sound
+        that set it off has finished (Block Blitz says when its blast has). */
+    record(at) {
+      const t0 = at == null ? RECORD_AT : at;
+      [0, 0.09, 0.18].forEach((d) => tone(783.99, t0 + d, 0.1, "triangle", 0.2));
+      tone(1046.5, t0 + 0.27, 0.7, "triangle", 0.14);
+      tone(1318.51, t0 + 0.27, 0.7, "triangle", 0.07);
+      tone(1567.98, t0 + 0.27, 0.7, "sine", 0.05);
     },
     /** A Block Blitz blast: one short note per block, climbing from A4, so a
         bigger group runs higher and for longer. Twelve notes at most (the top
@@ -3925,6 +3946,7 @@ const STR_EN = {
   next: "NEXT QUESTION →", seeResults: "SEE RESULTS →", fast: "FAST!", clutch: "CLUTCH!",
   ptsBase: "100 base", ptsSpeed: "{n} speed", ptsStreak: "{n} streak", ptsGolden: "x2 golden",
   goldenHit: "Golden! x2", goldenAria: "Golden question: double points",
+  toBest: "{n} TO BEST",
   answerIs: "The answer is {a}.",
   combo3: "On fire!", combo5: "Blazing!", combo7: "Unstoppable!", combo10: "Legendary!",
   tier100: "Flawless Blast!", tier100m: "A perfect round. You did not miss a single question.",
@@ -4063,6 +4085,9 @@ const FAST_SECS = 3;
 const CLUTCH_SECS = 3;
 // The chips UI.floatPoints can show, in the order they win one of its two places.
 const FLOAT_TAG_KINDS = ["x2", "clutch", "fast", "best", "mult"];
+// Race your best: with the best score this close or closer, a right answer's
+// floating points say how many points are still to go. For show only.
+const CHASE_RANGE = 300;
 
 const state = {
   category: "mixed",
@@ -4082,7 +4107,9 @@ const state = {
   endsAt: 0,
   lastTickSecond: null,
   results: [],
-  golden: new Set()       // indices of this round's golden questions (double points); always empty in a Daily Challenge
+  golden: new Set(),      // indices of this round's golden questions (double points); always empty in a Daily Challenge
+  bestAtStart: 0,         // the best score this round is racing (its length's best when it began); 0 for none, and always 0 in a Daily Challenge
+  passedBest: false       // true once this round's score has gone past it: the moment is marked once a round
 };
 
 /* ---- progress -----------------------------------------------------------
@@ -4355,6 +4382,23 @@ function pickGolden(n) {
 
 /** Is the open question a golden one? Never in a Daily Challenge, whatever the set holds. */
 const isGolden = () => !state.daily && state.golden.has(state.index);
+
+/* ---- race your best -----------------------------------------------------
+   A quiz round races the best score of its length and Block Blitz races its
+   own best, when there is one (a first game has nothing to race). Nothing is
+   scored or saved here: the results screen and the save still decide what the
+   new best is, by the same test (strictly more than the old one).
+   ------------------------------------------------------------------------ */
+/** Has `score` just gone past `best`? False with no best to beat, and once it has already been passed. */
+function passesBest(best, score, passed) {
+  return !passed && best > 0 && score > best;
+}
+
+/** The "N TO BEST" chip for UI.floatPoints, or null: only while `best` is still ahead, by CHASE_RANGE points or fewer. */
+function chaseTag(best, score) {
+  const gap = best - score;
+  return best > 0 && gap > 0 && gap <= CHASE_RANGE ? { kind: "best", text: t("toBest", { n: gap }) } : null;
+}
 
 /* ---- daily challenge ---------------------------------------------------
    Everyone gets the same ten questions on a given day, one from each
@@ -5136,6 +5180,26 @@ const UI = {
     });
   },
 
+  /**
+   * The score has just gone past the best score the game started with: the
+   * banner, a gold flash, confetti from the score box, a long buzz and the
+   * fanfare, and the box turns gold and stays gold. Callers fire it once a
+   * game, never in a Daily Challenge, and in place of any other banner and
+   * confetti that answer would have had (there is one banner and one set of
+   * confetti). `rect` is the box's position, which the caller reads before it
+   * changes anything, so that nothing is measured here; `soundAt` is passed on
+   * to Sound.record. With reduced motion only the gold box, the buzz and the
+   * fanfare are left.
+   */
+  recordMoment(box, rect, soundAt) {
+    box.classList.add("record");
+    UI.banner(t("newBest"), "trophy", "gold");
+    UI.flash("good");
+    UI.burst(rect);
+    UI.haptic([30, 40, 30, 40, 140]);
+    Sound.record(soundAt);
+  },
+
   renderResults(newBest) {
     const total = state.round.length;
     const acc = Math.round((state.correctCount / total) * 100);
@@ -5347,6 +5411,12 @@ const Game = {
     // or by the server, has none: its points must be the same for everyone.
     state.golden = state.daily ? new Set() : pickGolden(state.round.length);
     UI.renderGoldTicks();
+    // Race your best: a quiz round chases the best score of its length, if
+    // there is one. Never a Daily Challenge: on a server its score is only
+    // settled by the server's reply to each answer.
+    state.bestAtStart = state.daily ? 0 : loadBest(state.roundSize);
+    state.passedBest = false;
+    $("scoreBox").classList.remove("record");
 
     $("scoreVal").textContent = "0";
     UI.setProgress(0);
@@ -5421,12 +5491,18 @@ const Game = {
       const streakBonus = Math.min(MAX_STREAK_BONUS, (state.streak - 1) * STREAK_STEP);
       points = (BASE_POINTS + speedBonus + streakBonus) * (golden ? 2 : 1);
       state.score += points;
+      // Race your best: is this the answer that takes the score past the best
+      // it started against? Once a round, and only if there was one to beat.
+      const record = !state.daily && passesBest(state.bestAtStart, state.score, state.passedBest);
+      if (record) state.passedBest = true;
 
       Sound.correct(state.streak);
       // Read the button's position once, before any class changes: reading it
-      // after them forced a fresh layout for each effect.
+      // after them forced a fresh layout for each effect. The score box too,
+      // when the record's confetti will come from it.
       const btn = document.querySelector('#answers .ans[data-idx="' + idx + '"]');
       const rect = btn ? btn.getBoundingClientRect() : null;
+      const boxRect = record ? $("scoreBox").getBoundingClientRect() : null;
       UI.revealAnswers(idx, q.correctIndex);
       // Two tags, never both: FAST for an answer in the first three seconds,
       // CLUTCH for one in the last three. Neither is worth any points.
@@ -5436,9 +5512,10 @@ const Game = {
         UI.floatPoints(points, rect, [
           golden && { kind: "x2", text: "x2" },
           fast && { kind: "fast", text: t("fast") },
-          clutch && { kind: "clutch", text: t("clutch") }
+          clutch && { kind: "clutch", text: t("clutch") },
+          !state.daily && chaseTag(state.bestAtStart, state.score)
         ]);
-        UI.burst(rect);
+        if (!record) UI.burst(rect);        // a record's confetti comes from the score box instead
       }
       if (clutch) Sound.clutch();
       UI.setHeat(heatOf(state.streak));
@@ -5447,11 +5524,13 @@ const Game = {
       UI.haptic(12);
       const combo = [3, 5, 7, 10].indexOf(state.streak) !== -1 ? t("combo" + state.streak)
                   : (state.streak > 10 && state.streak % 5 === 0 ? t("inARow", { n: state.streak }) : "");
-      // One banner an answer: a streak milestone first, otherwise the golden hit
-      // (which still has its x2 chip, the gold flash and the itemised line).
-      if (combo) { UI.banner(combo, "fire"); UI.haptic([15, 40, 15]); }
+      // One banner an answer: a new best score first, then a streak milestone,
+      // otherwise the golden hit (which still has its x2 chip, the gold flash
+      // and the itemised line).
+      if (record) UI.recordMoment($("scoreBox"), boxRect);
+      else if (combo) { UI.banner(combo, "fire"); UI.haptic([15, 40, 15]); }
       else if (golden) { UI.banner(t("goldenHit"), "tier-star", "gold"); UI.haptic([15, 40, 15]); }
-      if (combo || clutch || golden) UI.flash("good");
+      if (!record && (combo || clutch || golden)) UI.flash("good");
 
       const parts = [t("ptsBase")];
       if (speedBonus > 0) parts.push(t("ptsSpeed", { n: speedBonus }));
@@ -5627,6 +5706,7 @@ const Blocks = (() => {
   let cats = [];
   let cell = 40;
   let score = 0, best = 0, streak = 0, bestStreak = 0, blasted = 0, correctCount = 0;
+  let passedBest = false;          // true once this game's score has gone past `best`: the moment is marked once a game
   let riseEvery = FIRST_RISE_EVERY, sinceRise = 0;
   let bombs = 0, arming = false;
   let cursor = { col: 0, row: 0 }; // where arrow keys resume after focus leaves the board
@@ -5724,7 +5804,9 @@ const Blocks = (() => {
 
   function renderHud() {
     $("bkScore").textContent = score;
-    $("bkBest").textContent = Math.max(best, score);
+    // With a best to beat, the Best box holds it until the blast that passes
+    // it (see blast): the number changes with the banner, not ahead of it.
+    $("bkBest").textContent = best > 0 && !passedBest ? best : Math.max(best, score);
     $("bkStreak").textContent = streak;
     $("bkStreakBox").classList.toggle("hot", streak >= 3);
     const pips = $("bkPips");
@@ -6001,18 +6083,25 @@ const Blocks = (() => {
     picked = null;
     const n = blocks.length;
     const midRect = blocks[Math.floor(n / 2)].el.getBoundingClientRect();
-    UI.floatPoints(points, midRect, [mult > 1 && { kind: "mult", text: multLabel(mult) }]);
-    UI.burst(midRect, Math.min(12, 4 + n));
-    UI.haptic(n >= 8 ? [20, 30, 25] : 15);
-    if (n >= 8) {
-      UI.banner(n >= 14 ? t("megaBlast") : t("hugeBlast"), "bomb");
-      UI.shake($("bkWrap"), 7);
-    }
-    if (!bomb) Sound.blast(n);       // a bomb has its own explosion, played when it was dropped
+    // Race your best: the points of this blast are already in the score. Did
+    // they take it past the best? The Best box is read here, before anything
+    // is written, for the confetti that will come from it.
+    const record = passesBest(best, score, passedBest);
+    const boxRect = record ? $("bkBestBox").getBoundingClientRect() : null;
     const from = blocks.indexOf(origin) !== -1 ? origin : blocks[0];
     const far = (b) => Math.abs(b.col - from.col) + Math.abs(b.row - from.row);
     const step = n < 2 || reducedMotion() ? 0 : Math.min(bomb ? BOMB_STEP : RIPPLE_STEP, RIPPLE_MAX / (n - 1));
     const spread = Math.round(step * (n - 1));   // when the last block starts to pop
+    UI.floatPoints(points, midRect, [mult > 1 && { kind: "mult", text: multLabel(mult) }, chaseTag(best, score)]);
+    if (!record) UI.burst(midRect, Math.min(12, 4 + n));
+    UI.haptic(n >= 8 ? [20, 30, 25] : 15);
+    // One banner a blast: a new best score comes before Huge or Mega blast.
+    // Its fanfare waits until the blocks above have landed (the thud is over
+    // a quarter of a second after they start to fall).
+    if (record) markRecord(boxRect, (260 + spread) / 1000 + 0.26);
+    else if (n >= 8) UI.banner(n >= 14 ? t("megaBlast") : t("hugeBlast"), "bomb");
+    if (n >= 8) UI.shake($("bkWrap"), 7);
+    if (!bomb) Sound.blast(n);       // a bomb has its own explosion, played when it was dropped
     blocks.slice().sort((a, b) => far(a) - far(b)).forEach((b, i) => {
       const wait = Math.round(step * i);
       b.el.classList.remove("pick");
@@ -6029,6 +6118,10 @@ const Blocks = (() => {
         eachBlock(() => { empty = false; });
         if (empty) {
           score += CLEAR_BONUS;
+          // The bonus can be what passes the best. Nothing has been written
+          // yet in this step, so the Best box can be read here; the fanfare
+          // waits for the board-cleared jingle below.
+          if (passesBest(best, score, passedBest)) markRecord($("bkBestBox").getBoundingClientRect(), 0.95);
           $("bkHint").textContent = t("cleared", { n: CLEAR_BONUS });
           Sound.finish(true);
           for (let i = 0; i < 3; i++) addRow();
@@ -6036,6 +6129,13 @@ const Blocks = (() => {
         afterTurn();
       }, 300);
     }, 260 + spread);
+  }
+
+  /** The score has just passed the best this game started with: mark it, once a game (see UI.recordMoment). */
+  function markRecord(boxRect, soundAt) {
+    passedBest = true;
+    $("bkBest").textContent = score;     // from here on the Best box follows the score
+    UI.recordMoment($("bkBestBox"), boxRect, soundAt);
   }
 
   /** Drop every block into the gap below it. Returns true if any block moved. */
@@ -6172,6 +6272,8 @@ const Blocks = (() => {
     picked = null; q = null; locked = true; busy = false; over = false;
     paused = false; autoPickMs = AUTO_PICK_MS;
     best = parseInt(progress.best.blocks, 10) || 0;
+    passedBest = false;
+    $("bkBestBox").classList.remove("record");
     $("bkOver").classList.remove("show");
     closeSheet();
     $("bkHint").textContent = t("bkHint");
@@ -6239,7 +6341,7 @@ const Blocks = (() => {
       if (isActive() && q && !locked) runTimer();
     },
     /** For tests: a snapshot of the board, bottom row first. */
-    debug: () => ({ cats, score, streak, riseEvery, sinceRise, over, busy, open: !!q, bombs, arming,
+    debug: () => ({ cats, score, best, passedBest, streak, riseEvery, sinceRise, over, busy, open: !!q, bombs, arming,
       lucky: picked ? !!picked.lucky : false, pickedCat: picked ? picked.cat : null,
       correctIndex: q ? q.correctIndex : -1, picked: picked ? picked.blocks.length : 0,
       rows: ROWS, grid: grid.map((col) => col.map((b) => (b ? b.cat : null))),
@@ -6256,6 +6358,8 @@ const Blocks = (() => {
       }
       if (opts.sinceRise != null) { sinceRise = opts.sinceRise; renderHud(); }
       if (opts.streak != null) { streak = opts.streak; renderHud(); }   // the next right answer is one more than this
+      // the best score this game is racing, as if it had been saved before the game began (0 for none)
+      if (opts.best != null) { best = opts.best; passedBest = false; $("bkBestBox").classList.remove("record"); renderHud(); }
       // one connected group of exactly this many blocks, filling the rows from the bottom left
       // (on a fresh board, up to its 35 blocks)
       if (opts.group) {
@@ -6502,6 +6606,13 @@ if (/[?&]debug\b/.test(location.search)) {
     wrong() { Game.answer((state.round[state.index].correctIndex + 1) % 4); },
     next() { Game.next(); },
     streak(n) { state.streak = n; UI.setHeat(heatOf(n)); },   // as if n answers in a row had just landed
+    /** The best score the open quiz round is racing, as if it had been saved
+        before the round began (0 for none). Not for a Daily Challenge. */
+    best(n) {
+      state.bestAtStart = state.daily ? 0 : n;
+      state.passedBest = false;
+      $("scoreBox").classList.remove("record");
+    },
     /** Put the open question's clock at `secs` left; it keeps running from there. */
     clock(secs) {
       if (state.locked) return;

@@ -34,6 +34,8 @@ const SCENARIOS = [
   { name: "correct + clutch",   setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.clock(3); }); }, fire: "__dbg.correct()" },
   // A right answer to a golden question: doubled points with the x2 chip, the gold banner and the gold flash.
   { name: "golden hit",         setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.golden(); }); }, fire: "__dbg.correct()" },
+  // The answer that takes the score past the best: the NEW BEST banner, the gold flash, confetti from the score box, which turns gold.
+  { name: "correct + new best", setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.best(100); }); }, fire: "__dbg.correct()" },
   { name: "wrong answer",     setup: async (p) => { await p.evaluate(() => __dbg.startQuiz()); }, fire: "__dbg.wrong()" },
   { name: "next question",      setup: async (p) => { await p.evaluate(() => { __dbg.startQuiz(); __dbg.correct(); }); }, fire: "__dbg.next()" },
   // The next question is a golden one: the badge turns gold and the sheen crosses the card once.

@@ -40,6 +40,7 @@
     "next": "PRÓXIMA PERGUNTA →", "seeResults": "VER RESULTADOS →", "fast": "RÁPIDO!", "clutch": "NO LIMITE!",
     "ptsBase": "100 base", "ptsSpeed": "{n} por rapidez", "ptsStreak": "{n} por sequência", "ptsGolden": "x2 por pergunta dourada",
     "goldenHit": "Dourada! x2", "goldenAria": "Pergunta dourada: pontos em dobro",
+    "toBest": "A {n} DO RECORDE",
     "answerIs": "A resposta é {a}.",
     "combo3": "Pegando fogo!", "combo5": "Imparável!", "combo7": "Arrasando!", "combo10": "Lendário!",
     "tier100": "Rodada perfeita!", "tier100m": "Uma rodada perfeita. Você não errou nenhuma pergunta.",
