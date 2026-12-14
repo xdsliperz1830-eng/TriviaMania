@@ -959,6 +959,13 @@ body{
 @supports (height:100lvh){
   #bg{bottom:auto;height:100lvh}
 }
+/* Whatever Safari paints beyond the backdrop (under its toolbar, below the
+   home indicator, when the address bar slides away) is the page's own
+   colour. That was the bright top blue, which showed as a flat band under the
+   dark bottom of the gradient. The page is now the gradient's bottom colour;
+   the top still matches the status bar through theme-color and the backdrop. */
+html{background:var(--bg-low)}
+body{background:transparent}
 /* The hint shares the footer slot the Next button appears in, so the bottom
    of the quiz is never an empty reserved gap: hint before an answer, Next
    after. */
