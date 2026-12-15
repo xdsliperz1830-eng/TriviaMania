@@ -76,7 +76,21 @@
     "lbLogin": "Melde dich bei Reddit an, um deine Punkte zu speichern und in die Bestenliste zu kommen.",
     "lbLoginBtn": "ANMELDEN",
     "netFail": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuch es noch einmal.",
-    "privacyOpts": "Datenschutzoptionen"
+    "privacyOpts": "Datenschutzoptionen",
+    "playWords": "WORD CRACK SPIELEN", "hintWords": "{n} Wörter · je {g} Versuche · ohne Uhr",
+    "bestTitleWords": "Bestes Ergebnis in Word Crack", "wordMode": "Worträtsel",
+    "wHow1": "Errate das versteckte Wort. Jeder Versuch zeigt, welche Buchstaben drin sind und wo.", "wHow2": "{n} Wörter pro Runde, von {a} bis {b} Buchstaben. Je {g} Versuche, keine Uhr.",
+    "wHow3": "Hängst du fest? Deck einen Buchstaben für {p} Punkte auf.", "wcLegHit": "Richtige Stelle",
+    "wcLegNear": "Falsche Stelle", "wcLegMiss": "Nicht im Wort",
+    "wcWord": "Wort", "wcHint": "Buchstabe zeigen",
+    "wcHintAria": "Buchstaben zeigen: noch {n}, kostet {p} Punkte", "wcEnter": "Prüfen",
+    "wcBack": "Buchstaben löschen", "wcKbAria": "Tastatur",
+    "wcGridAria": "Versuche für ein Wort mit {n} Buchstaben", "wcShort": "Zu wenige Buchstaben",
+    "wcDupe": "Das hast du schon versucht", "wcRow": "Versuch {r}: {res}",
+    "wcSolved": "Geknackt!", "wcMissed": "Keine Versuche mehr",
+    "wcOneShot": "Auf Anhieb!", "wcNext": "NÄCHSTES WORT →",
+    "wcSolvedLab": "Gelöst",
+    "wcLetters": "{n} Buchstaben", "wcWordWas": "Das Wort war {a}."
   },
   "cats": {
     "general": "Allgemeinwissen", "science": "Wissenschaft", "history": "Geschichte", "geo": "Geografie",

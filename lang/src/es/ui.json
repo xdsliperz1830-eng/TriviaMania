@@ -76,7 +76,21 @@
     "lbLogin": "Inicia sesión en Reddit para guardar tus puntuaciones y entrar en la clasificación.",
     "lbLoginBtn": "INICIAR SESIÓN",
     "netFail": "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
-    "privacyOpts": "Opciones de privacidad"
+    "privacyOpts": "Opciones de privacidad",
+    "playWords": "JUGAR WORD CRACK", "hintWords": "{n} palabras · {g} intentos cada una · sin reloj",
+    "bestTitleWords": "Mejor puntuación en Word Crack", "wordMode": "Juego de palabras",
+    "wHow1": "Adivina la palabra oculta. Cada intento muestra qué letras tiene y dónde van.", "wHow2": "{n} palabras por partida, de {a} a {b} letras. {g} intentos cada una, sin reloj.",
+    "wHow3": "¿Atascado? Descubre una letra por {p} puntos.", "wcLegHit": "Bien colocada",
+    "wcLegNear": "Mal colocada", "wcLegMiss": "No está",
+    "wcWord": "Palabra", "wcHint": "Ver una letra",
+    "wcHintAria": "Ver una letra: quedan {n}, cuesta {p} puntos", "wcHintAria_1": "Ver una letra: queda 1, cuesta {p} puntos",
+    "wcEnter": "Comprobar", "wcBack": "Borrar letra",
+    "wcKbAria": "Teclado", "wcGridAria": "Intentos para una palabra de {n} letras",
+    "wcShort": "Faltan letras", "wcDupe": "Ya probaste esa palabra",
+    "wcRow": "Intento {r}: {res}", "wcSolved": "¡Descifrada!",
+    "wcMissed": "Sin intentos", "wcOneShot": "¡A la primera!",
+    "wcNext": "SIGUIENTE PALABRA →", "wcSolvedLab": "Resueltas",
+    "wcLetters": "{n} letras", "wcWordWas": "La palabra era {a}."
   },
   "cats": {
     "general": "Cultura general", "science": "Ciencia", "history": "Historia", "geo": "Geografía",

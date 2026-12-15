@@ -103,7 +103,8 @@ async function resetProgress(page) {
   await page.evaluate(() => {
     try { localStorage.clear(); } catch (e) {}
     progress.seen = [];
-    progress.best = {};
+    progress.best = {};          // every best, Word Crack's (best.words) included
+    progress.wr = {};            // Word Crack's recent words
     progress.cm = {};
     Stars.reset();
     Stars.fresh = [];

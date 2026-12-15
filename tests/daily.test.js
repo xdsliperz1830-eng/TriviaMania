@@ -51,10 +51,11 @@ async function playDaily(page) {
   await page.clock.setFixedTime(DAY1);
   await page.goto(GAME_URL);
   await page.waitForTimeout(300);
-  ck(await page.locator(".mode-tab").count() === 2, "the home screen has two tabs, Quiz and Block Blitz");
+  ck(await page.locator(".mode-tab").count() === 3, "the home screen has three tabs: Quiz, Block Blitz and Word Crack");
   ck(await page.locator("#tabQuiz").getAttribute("aria-selected") === "true", "the Quiz tab is selected by default");
   ck(await page.locator("#panelBlocks").isHidden(), "only the Quiz panel shows at first");
-  ck((await page.locator("#tabBlocks .new-tag").innerText()) === "NEW", "the Block Blitz tab carries a NEW tag");
+  ck((await page.locator("#tabWords .new-tag").innerText()) === "NEW" && await page.locator("#tabBlocks .new-tag").count() === 0,
+     "the NEW tag has moved to the newest tab, Word Crack");
   ck(await page.locator("#dailyDot").isVisible(), "the calendar button shows a dot while today's daily is unplayed");
 
   await page.locator("#dailyBtn").click();
@@ -128,6 +129,11 @@ async function playDaily(page) {
   await page.keyboard.press("ArrowRight");
   ck(await page.locator("#tabBlocks").getAttribute("aria-selected") === "true", "arrow keys move between tabs");
   ck((await page.locator("#playBtn").innerText()).includes("BLOCK BLITZ"), "the Play button follows the tab");
+  await page.keyboard.press("ArrowRight");
+  ck(await page.locator("#tabWords").getAttribute("aria-selected") === "true" && (await page.locator("#playBtn").innerText()).includes("WORD CRACK"),
+     "and on to Word Crack");
+  await page.keyboard.press("ArrowRight");
+  ck(await page.locator("#tabQuiz").getAttribute("aria-selected") === "true", "and round again to Quiz");
 
   await ctx.close();
   await browser.close();

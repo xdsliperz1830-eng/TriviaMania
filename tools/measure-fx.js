@@ -47,7 +47,10 @@ const SCENARIOS = [
   { name: "blocks: pick group", setup: async (p) => { await p.evaluate(() => __dbg.startBlocks()); }, fire: "__dbg.pickBlocks()" },
   { name: "blocks: blast",      setup: async (p) => { await p.evaluate(() => { __dbg.startBlocks(); __dbg.pickBlocks(); }); }, fire: "__dbg.blastBlocks()" },
   // The biggest ripple: 12 blocks pop one after another, with the Huge Blast banner and the shake.
-  { name: "blocks: blast of 12", setup: async (p) => { await p.evaluate(() => { __dbg.startBlocks(); Blocks.testSetup({ group: 12 }); __dbg.pickBlocks(); }); }, fire: "__dbg.blastBlocks()" }
+  { name: "blocks: blast of 12", setup: async (p) => { await p.evaluate(() => { __dbg.startBlocks(); Blocks.testSetup({ group: 12 }); __dbg.pickBlocks(); }); }, fire: "__dbg.blastBlocks()" },
+  // Word Crack: a five-letter guess with one letter in the right spot, two in the wrong spot and two
+  // misses. The five tiles flip one after another (transform only) and the keyboard keys take their marks.
+  { name: "words: guess flip", setup: async (p) => { await p.evaluate(() => { __dbg.startWords(); __dbg.word("CHAIN"); __dbg.typeWord("CLOTH"); }); }, fire: "__dbg.checkWord()" }
 ];
 
 async function measure(browser, rate, sc) {

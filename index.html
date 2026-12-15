@@ -593,7 +593,7 @@ body{
 .hud-stat .lab{color:var(--ink-soft);font-weight:900}
 .hud-stat .val{color:var(--ink);font-family:"Lilita One","Nunito",sans-serif;font-weight:400;letter-spacing:.5px}
 #scoreVal{color:var(--orange-ink)}
-#streakBox.hot{background:var(--gold);border-color:var(--ink);box-shadow:var(--bevel-gold),var(--drop-sm);
+#streakBox.hot,#wcStreakBox.hot{background:var(--gold);border-color:var(--ink);box-shadow:var(--bevel-gold),var(--drop-sm);
   animation:hotPulse 1.1s ease-in-out infinite}
 @keyframes hotPulse{0%,100%{transform:none}50%{transform:translateY(-2px)}}
 
@@ -782,7 +782,7 @@ body{
 .info-how li{display:flex;align-items:center;gap:10px;font-size:.88rem;font-weight:800;line-height:1.35;color:var(--ink)}
 .info-how .ico{width:1.9rem;height:1.9rem;vertical-align:0}
 .pl{display:none}
-#home[data-mode="quiz"] .pl-quiz,#home[data-mode="blocks"] .pl-blocks{display:inline}
+#home[data-mode="quiz"] .pl-quiz,#home[data-mode="blocks"] .pl-blocks,#home[data-mode="words"] .pl-words{display:inline}
 /* The NEW tag on the Block Blitz tab */
 .new-tag{font-family:"Lilita One","Nunito",sans-serif;font-size:.62rem;letter-spacing:.6px;line-height:1;color:#fff;
   background:var(--red);border:2px solid var(--ink);border-radius:999px;padding:2px 6px 1px;
@@ -1068,20 +1068,20 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
 /* Heat: a gold glow at the screen edges that steps up with the streak (3, 5, 7
    and 10 in a row). Levels 1 to 3 are fixed opacities, so nothing animates for
    minutes on end; only the top level pulses, and only its opacity. */
-#quiz::before,#blocks::before{content:"";position:fixed;inset:0;z-index:42;pointer-events:none;opacity:0;
+#quiz::before,#blocks::before,#words::before{content:"";position:fixed;inset:0;z-index:42;pointer-events:none;opacity:0;
   background:radial-gradient(ellipse 82% 78% at 50% 50%,rgba(254,196,28,0) 64%,rgba(254,196,28,.6) 100%);transition:opacity .35s ease}
-#quiz[data-heat="1"]::before,#blocks[data-heat="1"]::before{opacity:.35}
-#quiz[data-heat="2"]::before,#blocks[data-heat="2"]::before{opacity:.6}
-#quiz[data-heat="3"]::before,#blocks[data-heat="3"]::before{opacity:.85}
-#quiz[data-heat="4"]::before,#blocks[data-heat="4"]::before{opacity:1;animation:heatPulse .7s ease-in-out infinite alternate;
+#quiz[data-heat="1"]::before,#blocks[data-heat="1"]::before,#words[data-heat="1"]::before{opacity:.35}
+#quiz[data-heat="2"]::before,#blocks[data-heat="2"]::before,#words[data-heat="2"]::before{opacity:.6}
+#quiz[data-heat="3"]::before,#blocks[data-heat="3"]::before,#words[data-heat="3"]::before{opacity:.85}
+#quiz[data-heat="4"]::before,#blocks[data-heat="4"]::before,#words[data-heat="4"]::before{opacity:1;animation:heatPulse .7s ease-in-out infinite alternate;
   background:radial-gradient(ellipse 80% 76% at 50% 50%,rgba(255,122,26,0) 60%,rgba(255,122,26,.7) 100%)}
 @keyframes heatPulse{from{opacity:.55}to{opacity:1}}
 /* the flame in the streak box grows with the heat: up and to the left, away from the number */
-#streakBox .ico,#bkStreakBox .ico{transform-origin:90% 62%;transition:transform .3s cubic-bezier(.2,1.4,.4,1)}
-#quiz[data-heat="1"] #streakBox .ico,#blocks[data-heat="1"] #bkStreakBox .ico{transform:scale(1.1)}
-#quiz[data-heat="2"] #streakBox .ico,#blocks[data-heat="2"] #bkStreakBox .ico{transform:scale(1.2)}
-#quiz[data-heat="3"] #streakBox .ico,#blocks[data-heat="3"] #bkStreakBox .ico{transform:scale(1.3)}
-#quiz[data-heat="4"] #streakBox .ico,#blocks[data-heat="4"] #bkStreakBox .ico{transform:scale(1.42)}
+#streakBox .ico,#bkStreakBox .ico,#wcStreakBox .ico{transform-origin:90% 62%;transition:transform .3s cubic-bezier(.2,1.4,.4,1)}
+#quiz[data-heat="1"] #streakBox .ico,#blocks[data-heat="1"] #bkStreakBox .ico,#words[data-heat="1"] #wcStreakBox .ico{transform:scale(1.1)}
+#quiz[data-heat="2"] #streakBox .ico,#blocks[data-heat="2"] #bkStreakBox .ico,#words[data-heat="2"] #wcStreakBox .ico{transform:scale(1.2)}
+#quiz[data-heat="3"] #streakBox .ico,#blocks[data-heat="3"] #bkStreakBox .ico,#words[data-heat="3"] #wcStreakBox .ico{transform:scale(1.3)}
+#quiz[data-heat="4"] #streakBox .ico,#blocks[data-heat="4"] #bkStreakBox .ico,#words[data-heat="4"] #wcStreakBox .ico{transform:scale(1.42)}
 .float-pts{display:flex;flex-direction:column;align-items:center;line-height:1}
 /* Chips under the floating points (UI.floatPoints shows at most two, one per
    line, so a second chip makes the float taller and never wider). */
@@ -1119,14 +1119,14 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
 /* Race your best: once the score has passed the best score the round started
    with, its box turns gold and stays gold to the end of the round (the Best
    box in Block Blitz). A still colour, so reduced motion keeps it. */
-#scoreBox.record,#bkBestBox.record{background:var(--gold);border-color:var(--ink);box-shadow:var(--bevel-gold),var(--drop-sm)}
-#scoreBox.record #scoreVal{color:var(--ink)}
+#scoreBox.record,#bkBestBox.record,#wcScoreBox.record{background:var(--gold);border-color:var(--ink);box-shadow:var(--bevel-gold),var(--drop-sm)}
+#scoreBox.record #scoreVal,#wcScoreBox.record #wcScore{color:var(--ink)}
 /* the recap row of a golden question answered right */
 .rev-row.gold .dot{background:var(--gold);color:var(--ink)}
 .rev-row .x2{flex:0 0 auto;padding:1px 7px;border-radius:999px;font-size:.7rem;font-weight:900;
   background:var(--gold);color:var(--ink);border:2px solid var(--ink)}
 @media (prefers-reduced-motion:reduce){
-  .fx-banner,.fx-flash,#quiz::after,#quiz::before,#blocks::before,#quiz.golden .q-card::after{display:none}
+  .fx-banner,.fx-flash,#quiz::after,#quiz::before,#blocks::before,#words::before,#quiz.golden .q-card::after{display:none}
 }
 
 /* Translated labels run longer than "Score" and "Streak": less padding and
@@ -1251,6 +1251,163 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
    scrolls up and down: without overflow-x, the pop still counted as sideways
    overflow and flashed a horizontal scrollbar under the explanation. */
 .q-area{padding-left:10px;padding-right:10px;margin-left:-10px;margin-right:-10px;overflow-x:hidden}
+
+/* ============================================================
+   Word Crack. A hidden everyday word: a line saying how long it
+   is, six rows of tiles, an on-screen keyboard, no clock.
+   Everything is sized by CSS from the space it has (container
+   units), so nothing is measured in script and nothing that
+   appears (the reveal, the toast) moves the play area.
+   ============================================================ */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* Three tabs on one bar: the NEW tag rides on the tab's corner instead of taking room in the row. */
+.mode-tab{position:relative;min-width:0}
+.mode-tab .new-tag{position:absolute;top:-9px;right:2px;pointer-events:none}
+@media (max-width:459px){
+  .mode-tabs{gap:3px}
+  .mode-tab{font-size:.9rem;gap:4px;padding-left:2px;padding-right:2px}
+  .mode-tab .ico{width:1.25em;height:1.25em}
+}
+@media (max-width:359px){ .mode-tabs{padding:3px} .mode-tab{font-size:.82rem;letter-spacing:0} }
+
+#words{gap:8px;position:relative}
+.wc-main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:4px}
+/* "6 letters": one line, always there, so changing words never moves the grid. */
+.wc-len{flex:0 0 auto;margin:0;text-align:center;font-family:"Lilita One","Nunito",sans-serif;font-size:1rem;line-height:1.25;
+  letter-spacing:.4px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The board always fills the same box; only the tiles inside resize, so a
+   four-letter word gets bigger tiles than a seven-letter one. */
+.wc-board{position:relative;flex:1 1 0;min-height:0;container-type:size}
+.wc-grid{--n:5;--g:5px;--t:34px;height:100%;display:grid;grid-template-columns:repeat(var(--n),var(--t));
+  grid-auto-rows:var(--t);gap:var(--g);justify-content:center;align-content:center}
+@supports (width:1cqw){
+  .wc-grid{--t:min(calc((100cqh - 5 * var(--g) - 4px) / 6),calc((100cqw - (var(--n) - 1) * var(--g) - 4px) / var(--n)),72px)}
+}
+.wc-tile{position:relative;display:flex;align-items:center;justify-content:center;border-radius:22%;
+  border:3px solid rgba(4,3,53,.7);background:rgba(4,3,53,.26);color:var(--ink);
+  font-family:"Lilita One","Nunito",sans-serif;font-size:calc(var(--t) * .56);line-height:1;
+  box-shadow:inset 0 3px 0 rgba(4,3,53,.22);user-select:none}
+.wc-tile.now{background:rgba(255,255,255,.16);border-color:var(--ink)}
+.wc-tile.filled{background:var(--paper);border-color:var(--ink);box-shadow:var(--bevel),0 3px 0 var(--ink)}
+.wc-tile.hit{background:var(--green);border-color:var(--ink);color:var(--ink);box-shadow:var(--bevel-green),0 3px 0 var(--ink)}
+.wc-tile.near{background:var(--gold);border-color:var(--ink);color:var(--ink);box-shadow:var(--bevel-gold),0 3px 0 var(--ink)}
+.wc-tile.miss{background:#3A3E6C;border-color:var(--ink);color:#E3E9FF;box-shadow:inset 0 3px 0 rgba(255,255,255,.12),0 3px 0 var(--ink)}
+/* The second cue, for players who can't tell the colours apart: a solid dot
+   in the corner for the right spot, a ring for a wrong spot, nothing for a
+   letter that is not in the word. Same marks on the keyboard. */
+.wc-tile::after,.wc-key::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;
+  box-sizing:border-box;display:none;pointer-events:none}
+.wc-tile::after{--c:clamp(5px,calc(var(--t) * .18),10px);width:var(--c);height:var(--c);top:2px;right:2px}
+.wc-tile.hit::after,.wc-key.hit::after{display:block;background:var(--ink)}
+.wc-tile.near::after,.wc-key.near::after{display:block;border:2px solid var(--ink);background:transparent}
+.wc-toast{position:absolute;left:50%;top:6px;z-index:4;margin:0;padding:6px 14px;border-radius:999px;white-space:nowrap;
+  max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;pointer-events:none;
+  background:var(--ink);color:#fff;font-weight:900;font-size:.86rem;opacity:0;transform:translate(-50%,-4px);
+  transition:opacity .18s ease,transform .18s ease}
+.wc-toast.show{opacity:1;transform:translate(-50%,0)}
+
+.wc-controls{position:relative;flex:0 0 auto;display:flex;flex-direction:column;gap:7px}
+.wc-tools{display:flex;justify-content:center;min-height:38px}
+.wc-hint{display:inline-flex;align-items:center;gap:6px;padding:4px 8px 4px 6px;border-radius:999px;cursor:pointer;
+  background:var(--paper);border:var(--edge);box-shadow:var(--bevel),var(--drop-sm);color:var(--ink);
+  font-family:"Lilita One","Nunito",sans-serif;font-size:.95rem;letter-spacing:.3px;white-space:nowrap;
+  transition:transform .1s ease}
+.wc-hint .ico{width:1.5em;height:1.5em;vertical-align:0}
+.wc-hint-n{min-width:1.6em;padding:1px 6px 0;border-radius:999px;background:var(--gold);border:2px solid var(--ink);font-size:.85rem;text-align:center}
+.wc-hint:disabled{opacity:.5;box-shadow:none;cursor:default}
+.wc-hint:not(:disabled):active{transform:translateY(2px);box-shadow:var(--bevel),0 1px 0 var(--ink)}
+.wc-kb{display:flex;flex-direction:column;gap:6px;width:100%;max-width:560px;margin:0 auto;touch-action:manipulation;user-select:none}
+.wc-kb-row{display:flex;gap:4px;justify-content:center}
+.wc-kb-gap{flex:.5 1 0;max-width:24px}
+.wc-key{position:relative;flex:1 1 0;min-width:0;max-width:48px;height:44px;padding:0;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:"Lilita One","Nunito",sans-serif;font-size:1.08rem;color:var(--ink);background:var(--paper);
+  border:2.5px solid var(--ink);box-shadow:var(--bevel),0 3px 0 var(--ink);transition:transform .08s ease}
+.wc-key.wide{flex:1.5 1 0;max-width:72px}
+.wc-key .ico{width:1.45em;height:1.45em;vertical-align:0}
+.wc-key svg{width:1.6em;height:1.1em}
+.wc-key:active{transform:translateY(2px)}
+.wc-key.hit{background:var(--green);box-shadow:var(--bevel-green),0 3px 0 var(--ink)}
+.wc-key.near{background:var(--gold);box-shadow:var(--bevel-gold),0 3px 0 var(--ink)}
+.wc-key.miss{background:#3A3E6C;color:#C9CFF0;box-shadow:inset 0 2px 0 rgba(255,255,255,.12),0 3px 0 var(--ink)}
+@media (hover:hover){ .wc-key:hover{filter:brightness(1.06)} .wc-hint:not(:disabled):hover{background:var(--paper-2)} }
+
+/* The word's outcome covers the keyboard, which is done with until the next word. */
+.wc-reveal{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;gap:5px;padding:9px 12px 10px;
+  border-radius:var(--r-md);background:var(--paper);border:var(--edge);box-shadow:var(--bevel),var(--drop-sm);color:var(--ink);
+  opacity:0;visibility:hidden;transform:scale(.94);
+  transition:opacity .2s ease,transform .26s cubic-bezier(.2,.8,.25,1),visibility 0s linear .26s}
+.wc-reveal.show{opacity:1;visibility:visible;transform:none;transition:opacity .2s ease,transform .26s cubic-bezier(.2,.8,.25,1),visibility 0s}
+.wc-rev-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:900;font-size:1rem}
+.wc-rev-title{display:inline-flex;align-items:center;gap:.35em;min-width:0}
+.wc-rev-title .ico{width:1.4em;height:1.4em}
+.wc-reveal.good .wc-rev-title{color:var(--green-ink)}
+.wc-reveal.bad .wc-rev-title{color:var(--red-2)}
+.wc-rev-pts{font-family:"Lilita One","Nunito",sans-serif;font-size:1.1rem;color:var(--orange-ink);white-space:nowrap}
+.wc-rev-ans{margin:0;font-size:.92rem;font-weight:800;line-height:1.25;color:var(--ink-soft);overflow-wrap:anywhere}
+.wc-rev-ans b{font-family:"Lilita One","Nunito",sans-serif;font-weight:400;font-size:1.3rem;letter-spacing:.4px;color:var(--ink)}
+.wc-next{margin-top:auto;width:100%;flex:0 0 auto;min-height:44px;padding:8px 16px;font-size:1.02rem}
+
+/* The end of a run: the Block Blitz card, with a recap of the five words. */
+.wc-over-card{max-height:100%;overflow-y:auto}
+.wc-over-top,.wc-over-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.wc-recap{text-align:left}
+.wc-recap .rev-row{padding:5px 0}
+.wc-recap .q{font-weight:800;letter-spacing:.5px}
+.wc-recap .wc-row{flex:0 0 auto;margin-left:auto;font-weight:900;font-size:.82rem;color:var(--ink-soft)}
+.wc-recap .wc-pts{flex:0 0 3.2em;text-align:right;font-family:"Lilita One","Nunito",sans-serif;color:var(--orange-ink)}
+.wc-recap .rev-row.no .wc-pts{color:var(--ink-soft)}
+
+/* Home: the colour legend under the rules, drawn with real tiles. */
+.wc-legend{display:flex;flex-wrap:wrap;gap:6px 12px}
+.wc-leg{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;font-weight:900;color:var(--ink)}
+.wc-leg .wc-tile{--t:28px;width:28px;height:28px;flex:0 0 auto;border-width:2.5px}
+
+/* Short screens: tighter type and keys, so the tiles keep their size. */
+@media (max-height:700px){
+  #words{gap:7px}
+  .wc-len{font-size:.92rem}
+  .wc-controls{gap:6px}
+  .wc-tools{min-height:34px}
+  .wc-hint{padding:2px 8px 2px 5px;font-size:.9rem}
+  .wc-kb{gap:5px}
+  .wc-key{height:38px;font-size:1rem}
+  .wc-over-card{gap:8px;padding:12px}
+  .wc-over-card .res-emoji{display:none}
+  .wc-over-top,.wc-over-side{gap:8px}
+  .wc-over-card .res-score{font-size:2.8rem}
+  .wc-over-card .stat{padding:8px 4px}
+}
+/* Phones held sideways: the tiles on the left, the hint and the keyboard on
+   the right, so neither has to shrink to nothing. */
+@media (orientation:landscape) and (max-height:560px){
+  #words.active{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud hud" "main controls";column-gap:12px;row-gap:6px}
+  #words .hud{grid-area:hud}
+  .wc-main{grid-area:main;min-height:0}
+  .wc-len{font-size:.88rem}
+  .wc-controls{grid-area:controls;gap:5px;align-self:center}
+  .wc-tools{min-height:30px}
+  .wc-hint{padding:1px 8px 1px 5px;font-size:.86rem}
+  .wc-kb{gap:4px}
+  .wc-key{height:clamp(30px,10vh,46px);font-size:.95rem}
+  .wc-over-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;column-gap:16px;max-width:760px}
+  .wc-over-card .res-emoji{display:none}
+  .wc-over-card .res-score{font-size:2.4rem}
+}
+@media (orientation:landscape) and (max-height:400px){
+  .wc-tools{min-height:28px}
+  .wc-rev-head{font-size:.9rem}
+  .wc-rev-ans{font-size:.84rem}
+  .wc-rev-ans b{font-size:1.05rem}
+  .wc-reveal{gap:2px;padding:5px 10px 6px}
+  .wc-next{min-height:38px;padding:5px 14px;font-size:.95rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .wc-toast,.wc-reveal,.wc-reveal.show{transition:none}
+  .wc-toast{transform:translate(-50%,0)}
+  .wc-reveal{transform:none}
+}
 </style>
 </head>
 <body>
@@ -1281,7 +1438,8 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
 
     <div class="mode-tabs" role="tablist" aria-label="Game mode" data-i18n-attr="aria-label=modeAria">
       <button class="mode-tab" role="tab" id="tabQuiz" data-mode="quiz" aria-controls="panelQuiz" aria-selected="true"><img class="ico" src="assets/icons/cat-general.png" alt="" draggable="false"><span data-i18n="tabQuiz">Quiz</span></button>
-      <button class="mode-tab" role="tab" id="tabBlocks" data-mode="blocks" aria-controls="panelBlocks" aria-selected="false" tabindex="-1"><img class="ico" src="assets/icons/lucky-block.png" alt="" draggable="false"><span>Block Blitz</span><span class="new-tag" data-i18n="newTag">NEW</span></button>
+      <button class="mode-tab" role="tab" id="tabBlocks" data-mode="blocks" aria-controls="panelBlocks" aria-selected="false" tabindex="-1"><img class="ico" src="assets/icons/lucky-block.png" alt="" draggable="false"><span>Block Blitz</span></button>
+      <button class="mode-tab" role="tab" id="tabWords" data-mode="words" aria-controls="panelWords" aria-selected="false" tabindex="-1"><img class="ico" src="assets/icons/tier-book.png" alt="" draggable="false"><span>Word Crack</span><span class="new-tag" data-i18n="newTag">NEW</span></button>
     </div>
 
     <div class="mode-panel" id="panelQuiz" role="tabpanel" aria-labelledby="tabQuiz">
@@ -1312,8 +1470,26 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
       </div>
     </div>
 
+    <div class="mode-panel" id="panelWords" role="tabpanel" aria-labelledby="tabWords" hidden>
+      <div class="panel-scroll scroll">
+        <div class="card info-card">
+          <div class="info-head"><img class="ico info-ico" src="assets/icons/tier-book.png" alt="" draggable="false"><div><p class="info-kicker" data-i18n="wordMode">Word puzzle</p><h2 class="info-title">Word Crack</h2></div></div>
+          <ul class="info-how">
+            <li><img class="ico" src="assets/icons/cat-general.png" alt="" draggable="false"><span data-i18n="wHow1">Guess the hidden word. Every guess shows which letters are in it, and where.</span></li>
+            <li><div class="wc-legend">
+              <span class="wc-leg"><span class="wc-tile hit" aria-hidden="true">A</span><span data-i18n="wcLegHit">Right spot</span></span>
+              <span class="wc-leg"><span class="wc-tile near" aria-hidden="true">B</span><span data-i18n="wcLegNear">Wrong spot</span></span>
+              <span class="wc-leg"><span class="wc-tile miss" aria-hidden="true">C</span><span data-i18n="wcLegMiss">Not in word</span></span>
+            </div></li>
+            <li><img class="ico" src="assets/icons/clock.png" alt="" draggable="false"><span id="wHow2">5 words a run, growing from 4 to 7 letters. 6 guesses each, no clock.</span></li>
+            <li><img class="ico" src="assets/icons/tier-star.png" alt="" draggable="false"><span id="wHow3">Stuck? Reveal a letter for 50 points.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
     <div class="home-foot">
-      <button id="playBtn" class="btn btn-primary"><svg class="play-ico" viewBox="0 0 12 14" aria-hidden="true"><path d="M1.5 1.2 11 7 1.5 12.8z" stroke="#040335" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="pl pl-quiz" id="playQuizLabel">PLAY <span id="playCat">Mixed</span></span><span class="pl pl-blocks" data-i18n="playBlocks">PLAY BLOCK BLITZ</span></button>
+      <button id="playBtn" class="btn btn-primary"><svg class="play-ico" viewBox="0 0 12 14" aria-hidden="true"><path d="M1.5 1.2 11 7 1.5 12.8z" stroke="#040335" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="pl pl-quiz" id="playQuizLabel">PLAY <span id="playCat">Mixed</span></span><span class="pl pl-blocks" data-i18n="playBlocks">PLAY BLOCK BLITZ</span><span class="pl pl-words" data-i18n="playWords">PLAY WORD CRACK</span></button>
       <p class="hint" id="playHint">10 questions · 15 seconds each · answer fast for bonus points</p>
     </div>
       <div class="daily-modal" id="dailyModal" role="dialog" aria-modal="true" aria-labelledby="dailyTitle" hidden>
@@ -1477,6 +1653,61 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
         <div class="res-foot">
           <button id="bkHome" class="btn btn-ghost" data-i18n="home">Home</button>
           <button id="bkAgain" class="btn btn-primary" data-i18n="again">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================= WORD CRACK ========================= -->
+  <section id="words" class="screen" data-heat="0" aria-label="Word Crack">
+    <div class="hud">
+      <div class="hud-stat" id="wcScoreBox"><span class="lab" data-i18n="score">Score</span><span class="val" id="wcScore">0</span></div>
+      <div class="hud-stat"><span class="lab" data-i18n="wcWord">Word</span><span class="val" id="wcNum">1/5</span></div>
+      <div class="hud-stat" id="wcStreakBox"><span class="lab" data-i18n="streak">Streak</span><span class="val"><img class="ico" src="assets/icons/fire.png" alt="" draggable="false"><span id="wcStreak">0</span></span></div>
+      <button id="muteBtn3" class="icon-btn" aria-label="Mute or unmute sound" title="Sound on/off" data-i18n-attr="aria-label=soundAria,title=soundTitle"><img class="ico" src="assets/icons/sound-on.png" alt="" draggable="false"></button>
+      <button id="wcQuit" class="icon-btn" aria-label="Quit to home" title="Quit" data-i18n-attr="aria-label=quitAria,title=quit"><img class="ico" src="assets/icons/cross.png" alt="" draggable="false"></button>
+    </div>
+
+    <div class="wc-main">
+      <p class="wc-len" id="wcLen">5 letters</p>
+      <div class="wc-board" id="wcBoard">
+        <div class="wc-grid" id="wcGrid" role="group" aria-label="Your guesses"></div>
+        <p class="wc-toast" id="wcToast" aria-hidden="true"></p>
+      </div>
+    </div>
+
+    <div class="wc-controls">
+      <div class="wc-tools">
+        <button class="wc-hint" id="wcHint"><img class="ico" src="assets/icons/tier-star.png" alt="" draggable="false"><span data-i18n="wcHint">Reveal a letter</span><span class="wc-hint-n" id="wcHintN" aria-hidden="true">2</span></button>
+      </div>
+      <div class="wc-kb" id="wcKb" role="group" aria-label="Letters" data-i18n-attr="aria-label=wcKbAria"></div>
+      <div class="wc-reveal" id="wcReveal" aria-hidden="true">
+        <div class="wc-rev-head"><span class="wc-rev-title" id="wcRevTitle"></span><span class="wc-rev-pts" id="wcRevPts"></span></div>
+        <p class="wc-rev-ans" id="wcRevAns"></p>
+        <button class="btn btn-primary wc-next" id="wcNext">NEXT WORD →</button>
+      </div>
+    </div>
+    <p class="sr-only" id="wcLive" role="status" aria-live="polite"></p>
+
+    <div class="bk-over wc-over" id="wcOver" role="dialog" aria-modal="true" aria-labelledby="wcOverTitle">
+      <div class="card bk-over-card wc-over-card">
+        <div class="wc-over-top">
+          <span class="res-emoji" id="wcOverEmoji"><img class="ico" src="assets/icons/trophy.png" alt="" draggable="false"></span>
+          <h2 class="res-title" id="wcOverTitle">Well Played!</h2>
+          <div><span class="res-score" id="wcOverScore">0</span><span class="res-score-lab" data-i18n="totalPoints">Total Points</span></div>
+          <div class="res-new-best" id="wcOverBest"><img class="ico" src="assets/icons/trophy.png" alt="" draggable="false"> <span data-i18n="newBest">NEW BEST SCORE!</span></div>
+          <div class="stat-grid">
+            <div class="stat"><span class="v" id="wcOverSolved">0/5</span><span class="l" data-i18n="wcSolvedLab">Solved</span></div>
+            <div class="stat"><span class="v" id="wcOverBestVal">0</span><span class="l" data-i18n="bestShort">Best</span></div>
+            <div class="stat"><span class="v" id="wcOverStreak">0</span><span class="l" data-i18n="bestStreak">Best Streak</span></div>
+          </div>
+        </div>
+        <div class="wc-over-side">
+          <div class="wc-recap" id="wcRecap"></div>
+          <div class="res-foot">
+            <button id="wcHome" class="btn btn-ghost" data-i18n="home">Home</button>
+            <button id="wcAgain" class="btn btn-primary" data-i18n="again">Play Again</button>
+          </div>
         </div>
       </div>
     </div>
@@ -3687,6 +3918,14 @@ const Sound = (() => {
       rumbling.gain.setValueAtTime(0, ctx.currentTime);
       rumbling = null;
     },
+    /** Word Crack: a soft tick as each tile of a guess turns over, one step
+        up a major scale per tile from E5, so a row plays as a little run. The
+        top note (D#6, 1245 Hz) stays under the answer sound's ceiling, and it
+        is quieter than the countdown tick. */
+    flip(i) {
+      const step = [0, 2, 4, 5, 7, 9, 11][Math.max(0, Math.min(6, Math.floor(i) || 0))];
+      tone(659.25 * Math.pow(2, step / 12), 0, 0.06, "triangle", 0.1);
+    },
     start()   { [392, 523.25, 659.25].forEach((f, i) => tone(f, i * 0.08, 0.24, "triangle", 0.22)); },
     /** A category star earned: two bright notes, B5 then E6, `at` seconds from
         now (after the finish tune). No louder than that tune. */
@@ -4033,7 +4272,20 @@ const STR_EN = {
   lbMe: "You: #{r} · {s} pts", lbUnranked: "You're not on this board yet.",
   lbLogin: "Log in to Reddit to save your scores and join the leaderboard.", lbLoginBtn: "LOG IN",
   netFail: "Couldn't reach the server. Check your connection and try again.",
-  privacyOpts: "Privacy options"
+  privacyOpts: "Privacy options",
+  playWords: "PLAY WORD CRACK", hintWords: "{n} words · {g} guesses each · no clock",
+  bestTitleWords: "Best Word Crack score", wordMode: "Word puzzle",
+  wHow1: "Guess the hidden word. Every guess shows which letters are in it, and where.",
+  wHow2: "{n} words a run, growing from {a} to {b} letters. {g} guesses each, no clock.",
+  wHow3: "Stuck? Reveal a letter for {p} points.",
+  wcLegHit: "Right spot", wcLegNear: "Wrong spot", wcLegMiss: "Not in word",
+  wcWord: "Word", wcHint: "Reveal a letter", wcHintAria: "Reveal a letter: {n} left, costs {p} points",
+  wcEnter: "Check guess", wcBack: "Delete letter", wcKbAria: "Letters", wcGridAria: "Guesses for a {n}-letter word",
+  wcShort: "Not enough letters", wcDupe: "You already tried that",
+  wcRow: "Guess {r}: {res}",
+  wcSolved: "Cracked it!", wcMissed: "Out of guesses", wcOneShot: "First try!",
+  wcNext: "NEXT WORD →", wcSolvedLab: "Solved",
+  wcLetters: "{n} letters", wcWordWas: "The word was {a}."
 };
 
 const I18n = (() => {
@@ -4118,6 +4370,8 @@ const I18n = (() => {
   return {
     t, tn, pick, paint,
     code: () => current,
+    /** Word Crack's answer words in the language in use: { 4: [...], ..., 7: [...] }, or null for English (WORDS_EN). */
+    words: () => (current !== "en" && packs[current] && packs[current].w) || null,
     locale: () => LOCALES[current],
     /** Load if needed, then switch. Resolves false, changing nothing, if the file can't be had. */
     use(code) { return load(code).then((ok) => (ok ? apply(code) : false)); }
@@ -4146,6 +4400,21 @@ const FLOAT_TAG_KINDS = ["x2", "clutch", "fast", "best", "mult"];
 // Race your best: with the best score this close or closer, a right answer's
 // floating points say how many points are still to go. For show only.
 const CHASE_RANGE = 300;
+// Word Crack (6c). Scored on the device only: no server copies these, and
+// none of the quiz's numbers above are used by it.
+const WORD_LENGTHS = [4, 5, 5, 6, 7];   // a run: five words, each at least as long as the one before
+const WORD_RUN = WORD_LENGTHS.length;
+const WORD_ROWS = 6;              // guesses per word
+const WORD_BASE = 100;            // a word solved on the last row
+const WORD_ROW_BONUS = 40;        // for each row left unused: a one-guess solve is 100 + 40 x 5 = 300
+const WORD_LETTER_BONUS = 20;     // for each letter over WORD_MIN_LEN: a longer word is worth more
+const WORD_STREAK_STEP = 10;      // per solved word in a row before this one
+const WORD_MAX_STREAK = 50;
+const WORD_HINT_COST = 50;        // per letter revealed
+const WORD_MIN_POINTS = 50;       // hints never take a solved word below this
+const WORD_HINTS = 2;             // letters that can be revealed per word
+const WORD_MIN_LEN = 4, WORD_MAX_LEN = 7;   // letters, after folding (see foldWord)
+const WORD_MEMORY = 100;          // words remembered per language (progress.wr), kept out of new runs
 
 const state = {
   category: "mixed",
@@ -4183,16 +4452,19 @@ const SAVE_KEY = "brainblitz.save";     // single blob, mirrors the cloud payloa
 // renaming them would wipe players' saved progress and change today's daily.
 const SAVE_DEBOUNCE_MS = 800;
 
+const MODES = ["quiz", "blocks", "words"];   // the home tabs, in their order on screen
+
 const progress = {
   seen: [],        // ids of questions already served
-  best: {},        // best score keyed by round length
+  best: {},        // best score keyed by round length; also "daily", "blocks" and "words" (Word Crack)
   muted: false,
   music: true,     // background music; on until the player turns it off
-  mode: "quiz",    // last home tab: "quiz" | "blocks"
+  mode: "quiz",    // last home tab: "quiz" | "blocks" | "words"
   lang: "",        // chosen language code; empty until the player picks one, so the device's is used
   daily: null,     // { date, score, correct } for the last daily challenge played
   days: null,      // { last, count, best }: the run of consecutive days with a daily played
   cm: {},          // category stars: correct answers per category key, counted over finished rounds
+  wr: {},          // Word Crack: { lang: [folded words] }, the last WORD_MEMORY words played in each language
   length: 10       // DEFAULT_ROUND_SIZE, restated so this stays declaration-order safe
 };
 
@@ -4240,12 +4512,16 @@ function applyProgress(data) {
   if (data.best && typeof data.best === "object") {
     Object.keys(data.best).forEach(k => {
       const v = parseInt(data.best[k], 10);
-      if (!isNaN(v)) progress.best[k] = v;
+      if (isNaN(v)) return;
+      // Word Crack's best is newer than the cloud save: the larger one wins,
+      // so a save from before the mode (or from another device) never lowers it.
+      if (k === "words") { if (v >= 0) progress.best.words = Math.max(parseInt(progress.best.words, 10) || 0, v); return; }
+      progress.best[k] = v;
     });
   }
   if (typeof data.muted === "boolean") progress.muted = data.muted;
   if (typeof data.music === "boolean") progress.music = data.music;
-  if (["quiz", "blocks"].indexOf(data.mode) !== -1) progress.mode = data.mode;
+  if (MODES.indexOf(data.mode) !== -1) progress.mode = data.mode;
   if (typeof data.lang === "string" && LANGS[data.lang]) progress.lang = data.lang;
   const d = data.daily;
   if (d && typeof d.date === "string" && typeof d.score === "number") {
@@ -4267,6 +4543,17 @@ function applyProgress(data) {
       }
     });
   }
+  // Word Crack's recent words: the two lists are joined, words already here
+  // count as the newer ones, and only the last WORD_MEMORY are kept.
+  if (data.wr && typeof data.wr === "object") {
+    Object.keys(LANGS).forEach((code) => {
+      const add = data.wr[code];
+      if (!Array.isArray(add)) return;
+      const mine = Array.isArray(progress.wr[code]) ? progress.wr[code] : [];
+      const theirs = add.filter((w) => typeof w === "string" && /^[A-Z]{4,7}$/.test(w) && mine.indexOf(w) === -1);
+      progress.wr[code] = theirs.concat(mine).filter((w, i, a) => a.indexOf(w) === i).slice(-WORD_MEMORY);
+    });
+  }
 }
 
 /** Load once at boot: cloud when inside YouTube, this device otherwise. */
@@ -4281,7 +4568,7 @@ function hydrateProgress() {
 function snapshotProgress() {
   return { seen: progress.seen, best: progress.best, muted: progress.muted, music: progress.music,
            length: progress.length, mode: progress.mode, lang: progress.lang, daily: progress.daily, days: progress.days,
-           cm: progress.cm };
+           cm: progress.cm, wr: progress.wr };
 }
 
 /** Write through to this device now, and to the cloud on a debounce. */
@@ -4636,7 +4923,7 @@ const UI = {
   showScreen(id) {
     document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
     // The drifting background is decoration: hold it still while a round is on.
-    document.body.classList.toggle("playing", id === "quiz" || id === "blocks");
+    document.body.classList.toggle("playing", id === "quiz" || id === "blocks" || id === "words");
   },
 
   buildCategoryGrid() {
@@ -4742,6 +5029,10 @@ const UI = {
       $("playHint").textContent = t("hintBlocks");
       return;
     }
+    if ($("home").dataset.mode === "words") {
+      $("playHint").textContent = t("hintWords", { n: WORD_RUN, g: WORD_ROWS });
+      return;
+    }
     const pool = state.category === "mixed" ? QUESTIONS.length : questionsIn(state.category).length;
     const n = Math.min(state.roundSize, pool);
     $("playHint").textContent = t("hintQuiz", { n: n, s: TIME_LIMIT });
@@ -4787,6 +5078,8 @@ const UI = {
     $("againBtn").textContent = t("again");
     $("bkHint").textContent = t("bkHint");
     $("bkRiseLab").textContent = t("newRowIn");
+    $("wHow2").textContent = t("wHow2", { n: WORD_RUN, a: WORD_LENGTHS[0], b: WORD_LENGTHS[WORD_RUN - 1], g: WORD_ROWS });
+    $("wHow3").textContent = t("wHow3", { p: WORD_HINT_COST });
   },
 
   buildLangList() {
@@ -4830,6 +5123,9 @@ const UI = {
     if (mode === "blocks") {
       label = t("bestShort"); value = parseInt(progress.best.blocks, 10) || 0;
       title = t("bestTitleBlocks");
+    } else if (mode === "words") {
+      label = t("bestShort"); value = parseInt(progress.best.words, 10) || 0;
+      title = t("bestTitleWords");
     } else {
       value = loadBest(state.roundSize);
       title = t("bestTitleQuiz", { n: state.roundSize });
@@ -4840,16 +5136,16 @@ const UI = {
     $("bestChip").title = title;
   },
 
-  /** Switch the home screen between the Quiz and Block Blitz tabs. */
+  /** Switch the home screen between the Quiz, Block Blitz and Word Crack tabs. */
   setMode(mode, quiet) {
-    if (["quiz", "blocks"].indexOf(mode) === -1) mode = "quiz";
+    if (MODES.indexOf(mode) === -1) mode = "quiz";
     $("home").dataset.mode = mode;
     document.querySelectorAll(".mode-tab").forEach((t) => {
       const on = t.dataset.mode === mode;
       t.setAttribute("aria-selected", on ? "true" : "false");
       t.tabIndex = on ? 0 : -1;
     });
-    ["Quiz", "Blocks"].forEach((m) => { $("panel" + m).hidden = m.toLowerCase() !== mode; });
+    ["Quiz", "Blocks", "Words"].forEach((m) => { $("panel" + m).hidden = m.toLowerCase() !== mode; });
     if (mode === "quiz") UI.fitTeasers();
     if (!quiet && progress.mode !== mode) {
       progress.mode = mode;
@@ -4957,6 +5253,7 @@ const UI = {
   /** The shared Play button starts whichever mode is selected. */
   playSelected() {
     if ($("home").dataset.mode === "blocks") Blocks.start();
+    else if ($("home").dataset.mode === "words") Words.start();
     else Game.start();
   },
 
@@ -5016,7 +5313,7 @@ const UI = {
 
   updateMuteButtons() {
     const on = Sound.isAudible();
-    ["muteBtn", "muteBtn2"].forEach((id) => {
+    ["muteBtn", "muteBtn2", "muteBtn3"].forEach((id) => {
       const b = $(id);
       b.innerHTML = icon(on ? "sound-on" : "sound-off");
       b.dataset.sound = on ? "on" : "off";
@@ -5049,6 +5346,7 @@ const UI = {
     UI._heat = level;
     $("quiz").dataset.heat = level;
     $("blocks").dataset.heat = level;
+    $("words").dataset.heat = level;
   },
 
   /** The gold ticks on the progress bar, one over each golden question's
@@ -6598,6 +6896,668 @@ const Blocks = (() => {
 })();
 
 /* ================================================================
+   6c. WORD CRACK — a word-deduction mode
+   ----------------------------------------------------------------
+   A hidden everyday word and a row of empty tiles, one per letter. Each
+   guess marks every tile: the right letter in the right place, the right
+   letter in the wrong place, or a letter not in the word. Six rows a word,
+   five words a run, and no clock. A run climbs: its words are 4, 5, 5, 6
+   and 7 letters long (WORD_LENGTHS), and a longer word is worth more.
+
+   Words come from the answer lists of the language in use when a run
+   starts: WORDS_EN below for English, and lang/src/<code>/words.json
+   (built into the language pack) for the others. A run never repeats a
+   word, and the last WORD_MEMORY words played in each language
+   (progress.wr) are kept out of new runs while the list has others.
+   There is no dictionary: any letters make a guess, as long as they fill
+   the row and were not tried already this word.
+
+   Scoring: 100 + 40 for every row left unused, +20 a letter over 4, +10
+   for each word solved in a row before it (to +50), -50 a revealed letter,
+   never under 50. The best run is progress.best.words; nothing here is
+   sent to any server.
+
+   Keyboard: letters type, Backspace deletes, Enter checks (or moves on),
+   Escape quits.
+   ================================================================ */
+// Word Crack answer words for English, by length: common everyday words a 13-year-old
+// knows. The other languages carry theirs in lang/src/<code>/words.json.
+const WORDS_EN = {
+  4: "BEAR CAKE BIKE BIRD BOAT BOOK BOOT BOWL CAMP CARD COAT CORN DESK DOOR DUCK DRUM FARM FISH FLAG FOOD FORK FROG GAME " +
+     "GIFT GOAT GOLD HAIR HAND HILL HOME HORN KITE LAKE LAMP LEAF LION MILK MOON NEST NOSE PARK PEAR PINK PLAN POOL RAIN " +
+     "ROAD ROCK ROOF ROPE ROSE SAND SEED SHIP SHOE SNOW SOAP SOCK SOUP STAR TENT TOWN TREE WIND WOLF WOOD WORD YARD BALL " +
+     "BAND BANK BELL BELT BONE BUSH CHIN CLAY CLUB COIN COOK CROW DEER DISH DOLL DOVE DUST EDGE FACE FERN FIRE FOAM GATE " +
+     "GLUE GOAL HALL HEAT HERO HOLE HOOK IDEA IRON JUMP KING KNEE LAND LINE LOAF LOCK MAIL MASK MEAL MENU MILE MINT MIST " +
+     "NAME NECK NOTE OVEN PAGE PATH PEAK PIPE PLUM POEM PONY RACE RICE RING SAIL SALT SEAL SHOP SILK SING SONG SOFA SPOT " +
+     "STEP SWAN TAIL TALK TAXI TEAM TIDE TILE TIME TOAD TOOL TUNA VASE VIEW WALL WAVE WING WISH WORM ZERO ZONE AUNT BABY " +
+     "BEAN CALM COLD COOL DARK EASY FAST HUGE KIND LAZY LOUD NEAT NICE SOFT TALL WARM WILD BLUE GRAY LIME CUBE HELP READ " +
+     "SWIM WALK PLAY DRAW GROW HOPE JOKE MOVE PUSH PULL RIDE SAVE SEND SHOW STAY TEST TURN WAIT WASH WORK BATH CHEF CITY " +
+     "CLAP DATE DEAL FUEL HIKE JAZZ KIWI LOGO MOOD MULE NOON OVAL PALM QUIZ ROLL SEAT SNAP TAPE TOUR TRIP UNIT VOTE WEEK " +
+     "YEAR",
+  5: "APPLE BEACH BREAD BRUSH CANDY CHAIR CHALK CHESS CLOCK CLOUD COUCH CROWN DREAM EAGLE EARTH FENCE FIELD FLAME FLOOR " +
+     "FLUTE FRUIT GLASS GLOVE GRAPE GRASS HEART HORSE HOUSE JUICE KOALA LEMON LIGHT MANGO MAPLE MONEY MOUSE MUSIC NIGHT " +
+     "OCEAN OLIVE ONION OTTER PAINT PAPER PEACH PEARL PHONE PIANO PIZZA PLANT PLATE QUEEN RADIO RIVER ROBOT SALAD SCARF " +
+     "SHARK SHEEP SHELL SHIRT SKIRT SMILE SNAKE SPOON STONE STORM SUGAR TABLE TIGER TOAST TOOTH TOWEL TRAIN TRUCK WATCH " +
+     "WATER WHALE WHEEL ZEBRA BACON BADGE BENCH BERRY BLOCK BOARD BRAIN BRICK CABIN CAMEL CANOE CARGO CHEEK CHILD CLOWN " +
+     "COAST CORAL CREAM DAISY DANCE DRESS FAIRY FEAST FLOUR FROST GIANT GLOBE GUEST HONEY IGLOO JELLY LEVEL LUNCH MAGIC " +
+     "METAL MOTOR NURSE PANDA PARTY PASTA PENNY PLANE POUCH PUPPY QUIET RAVEN SAUCE SCALE SHAPE SHORE SKATE SLIDE SNACK " +
+     "SPACE SPICE SPORT STAMP STICK STOVE STRAW SWING THUMB TOWER TRAIL TULIP UNCLE VOICE WAGON WORLD YACHT HAPPY FUNNY " +
+     "SUNNY LUCKY SWEET BRAVE QUICK GREEN BLACK WHITE BROWN LAUGH CLIMB WRITE SLEEP THINK SPEAK BUILD CATCH THROW SHARE " +
+     "START STUDY ALARM ANGLE ARROW BASIC BEAST BLANK BLOOM BOOTH BRASS CABLE CHART CLEAN CRANE DEPTH DRILL EMPTY EXTRA " +
+     "FLASH FRESH GRAIN HABIT HOTEL JEANS LEARN LEMUR MEDAL NOVEL ORBIT PATCH PEDAL PIXEL POINT PRIZE PROUD RANCH REPLY " +
+     "ROAST RULER SCORE SKILL SMART STEAM",
+  6: "ANIMAL BASKET BEETLE BOTTLE BRIDGE BUTTER BUTTON CAMERA CANDLE CARROT CASTLE CEREAL CHEESE CHERRY CIRCLE COOKIE " +
+     "CORNER COTTON CRAYON DINNER DOCTOR DONKEY DRAGON ENGINE FAMILY FINGER FLOWER FOREST FRIEND GARDEN GINGER GUITAR " +
+     "HAMMER HELMET ISLAND JACKET JUNGLE KITTEN LADDER LIZARD MARKET MEADOW MIRROR MONKEY NAPKIN NEEDLE ORANGE PARROT " +
+     "PEANUT PENCIL PEPPER PILLOW PIRATE PLANET POCKET POTATO PUZZLE RABBIT ROCKET SADDLE SCHOOL SPIDER SPRING SQUARE " +
+     "STREET SUMMER TICKET TOMATO TURTLE WALLET WINDOW WINTER YELLOW ZIPPER AUTUMN BANANA BREEZE BUBBLE BUCKET CACTUS " +
+     "COFFEE COLLAR DESERT DOLLAR FABRIC FALCON FOSSIL GALAXY GRAVEL HOCKEY INSECT JIGSAW KETTLE LAPTOP LEGEND LETTER " +
+     "LOCKET MAGNET MITTEN MUFFIN NOODLE OYSTER PADDLE PALACE PARADE PICNIC PIGEON PUPPET RIBBON SALMON SEASON SHOVEL " +
+     "SILVER SKETCH SOCCER SPONGE STABLE STRING TENNIS TUNNEL VALLEY VELVET VIOLIN WALRUS LISTEN ANSWER PLAYER BRIGHT " +
+     "GENTLE SMOOTH STRONG PURPLE TRAVEL REPAIR BAKERY BORROW CANYON CHANGE CHOICE CLEVER COUSIN DANCER DECIDE ENERGY " +
+     "FIGURE FOLDER GOLDEN HONEST JOYFUL LIQUID MEMORY MINUTE MOTHER FATHER NATURE NUMBER OFFICE PEBBLE PEOPLE PERSON " +
+     "REASON RECIPE RESULT SAFETY SCREEN SECRET SHOWER SINGER SOURCE SPIRAL SPLASH STEREO TALENT THIRTY VOLUME WEALTH " +
+     "WONDER",
+  7: "AIRPORT BALLOON BICYCLE BLANKET BROTHER CABBAGE CAPTAIN CARTOON CHICKEN COMPASS COUNTRY CRYSTAL CUPCAKE DOLPHIN " +
+     "EMERALD FEATHER FREEDOM GIRAFFE HAMSTER HARVEST HEALTHY HISTORY JOURNEY KITCHEN LANTERN LIBRARY MACHINE MORNING " +
+     "OCTOPUS ORCHARD PANCAKE PENGUIN PICTURE PLASTIC PROBLEM PROJECT PUMPKIN PYRAMID RAINBOW SCIENCE SHELTER STATION " +
+     "SUNRISE TEACHER THUNDER TRUMPET UNIFORM VOLCANO WEATHER WHISTLE BLOSSOM CARAVAN CEILING CHAPTER CHIMNEY CLIMATE " +
+     "COCONUT COLLEGE COMFORT CONCERT COSTUME COTTAGE CRICKET CURTAIN DIAMOND FACTORY FASHION FICTION GALLERY GARBAGE " +
+     "GLACIER GRAMMAR HAIRCUT HOLIDAY HORIZON LAUNDRY LEOPARD LETTUCE MAMMOTH MESSAGE MINERAL NETWORK OATMEAL OSTRICH " +
+     "PAINTER PARTNER PATTERN PEACOCK PELICAN PIONEER POPCORN POTTERY PRESENT PRINTER QUALITY RAILWAY ROOSTER SCOOTER " +
+     "SEAWEED SNOWMAN SPINACH STADIUM SUBJECT SUPPORT SURFACE TEXTURE THIRSTY TORNADO TRACTOR TRAFFIC VICTORY VILLAGE " +
+     "WEEKEND WELCOME ANCIENT BALANCE BEDROOM CAPITAL CARAMEL CHEETAH CITIZEN COMPANY CONTROL CORRECT COUNTER CURRENT " +
+     "DENTIST DESSERT ECONOMY EXAMPLE EXPLORE FANTASY FIREFLY FORTUNE GORILLA KINGDOM LOBSTER MANSION MILLION MIXTURE " +
+     "NURSERY OPINION PACKAGE PERFECT PLAYFUL PRIVATE PROTEIN PURPOSE RAVIOLI REPTILE SCHOLAR SEAGULL SECTION SERVICE " +
+     "SHAMPOO SILENCE SPARROW SPEAKER SPECIAL STORAGE STRANGE SUCCESS THEATER TONIGHT TOURIST TYPICAL UNICORN UNKNOWN " +
+     "VARIETY VEHICLE VERSION WESTERN"
+};
+
+/** Letters as the tiles and keys show them: accents and marks dropped, ß as SS, upper case. */
+function foldWord(s) {
+  return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[ßẞ]/g, "SS").toUpperCase();
+}
+
+/**
+ * Mark a guess against the answer (both folded, the same length), one mark a
+ * letter: "hit" (right place), "near" (in the word, elsewhere) or "miss".
+ * Repeated letters are fair: exact matches first, then "near" only for as
+ * many of that letter as the answer still has unmatched.
+ */
+function markGuess(answer, guess) {
+  const marks = new Array(answer.length).fill("miss");
+  const left = {};
+  for (let i = 0; i < answer.length; i++) {
+    if (guess[i] === answer[i]) marks[i] = "hit";
+    else left[answer[i]] = (left[answer[i]] || 0) + 1;
+  }
+  for (let i = 0; i < answer.length; i++) {
+    if (marks[i] === "hit") continue;
+    if (left[guess[i]] > 0) { marks[i] = "near"; left[guess[i]]--; }
+  }
+  return marks;
+}
+
+/** Points for a `len`-letter word solved on guess `guess` (1-6) after `streak` solved words in a row, with `hints` letters revealed. */
+function wordPoints(guess, streak, hints, len) {
+  const raw = WORD_BASE + WORD_ROW_BONUS * (WORD_ROWS - guess) +
+              WORD_LETTER_BONUS * Math.max(0, (len || WORD_MIN_LEN) - WORD_MIN_LEN) +
+              Math.min(WORD_MAX_STREAK, WORD_STREAK_STEP * (streak || 0)) - WORD_HINT_COST * (hints || 0);
+  return Math.max(WORD_MIN_POINTS, raw);
+}
+
+const wordsEnSplit = {};
+/** The answer words of `len` letters in the language in use, as written (accents kept). */
+function wordList(len) {
+  const pack = I18n.words();
+  if (pack && Array.isArray(pack[len]) && pack[len].length) return pack[len];
+  if (!wordsEnSplit[len]) wordsEnSplit[len] = WORDS_EN[len].split(/\s+/).filter(Boolean);
+  return wordsEnSplit[len];
+}
+
+/** The words played lately in language `code`, oldest first (folded). */
+function wordMemory(code) {
+  const m = progress.wr && progress.wr[code];
+  return Array.isArray(m) ? m : [];
+}
+
+/** Remember a word as played, keeping the last WORD_MEMORY for its language. */
+function rememberWord(code, word) {
+  if (!progress.wr || typeof progress.wr !== "object") progress.wr = {};
+  progress.wr[code] = wordMemory(code).filter((w) => w !== word).concat([word]).slice(-WORD_MEMORY);
+  markProgressDirty();
+}
+
+/** Five words for a run, one per entry of WORD_LENGTHS: never the same word twice, and not one played lately while the list has others. */
+function drawWords() {
+  const recent = new Set(wordMemory(I18n.code()));
+  const taken = new Set();
+  return WORD_LENGTHS.map((len) => {
+    const all = wordList(len).map((w) => ({ word: foldWord(w), answer: w })).filter((w) => !taken.has(w.word));
+    const fresh = all.filter((w) => !recent.has(w.word));
+    const from = fresh.length ? fresh : all;
+    const pick = from[Math.floor(Math.random() * from.length)];
+    taken.add(pick.word);
+    return pick;
+  });
+}
+
+const Words = (() => {
+  const FLIP_GAP = 80;             // ms between one tile turning and the next
+  const FLIP_MS = 300;             // one tile's turn; its mark shows half-way through
+  const LAYOUTS = { qwerty: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"], qwertz: ["QWERTZUIOP", "ASDFGHJKL", "YXCVBNM"] };
+  const RANK = { miss: 1, near: 2, hit: 3 };
+  const BACK_SVG = '<svg viewBox="0 0 26 18" aria-hidden="true" focusable="false"><path d="M8.5 1.5H24a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H8.5L1.5 9z" fill="none" stroke="#040335" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 5.5l7 7m0-7-7 7" stroke="#040335" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
+  let run = [];                    // this run's words: { word (folded), answer (as written) }
+  let lang = "en";                 // the language the run's words came from
+  let index = 0, item = null;      // the open word
+  let guesses = [];                // the rows checked so far, as folded strings
+  let cur = [];                    // the row being typed: a letter or null per place
+  let pos = 0;                     // where the next typed letter goes
+  let fixed = new Set();           // places in the current row filled by a revealed letter
+  let known = new Set();           // places whose letter the player has been shown (a hit, or revealed)
+  let hints = 0;                   // letters revealed for the open word
+  let keyMarks = {};               // letter -> the best mark it has had this word
+  let score = 0, streak = 0, bestStreak = 0, best = 0, passedBest = false;
+  let results = [];
+  let wordOver = true, over = true, busy = false;
+  let forced = null;               // tests: the next word
+  let gen = 0;                     // bumped by start() and quit(), so delayed steps from an old run do nothing
+  let tiles = [], keys = {};
+
+  function later(fn, ms) {
+    const mine = gen;
+    setTimeout(() => { if (mine === gen) fn(); }, ms);
+  }
+
+  const n = () => (item ? item.word.length : 0);
+  const rowTiles = (r) => tiles.slice(r * n(), (r + 1) * n());
+  /** The word as the reveal and the results show it: as written, in capitals (accents kept). */
+  const shown = (w) => w.answer.toLocaleUpperCase(LOCALES[lang] || "en");
+
+  /** A word for tests: letters, spelt as the list has them when it has them. */
+  function lookup(x) {
+    const word = foldWord(x).replace(/[^A-Z]/g, "");
+    if (word.length < WORD_MIN_LEN || word.length > WORD_MAX_LEN) return null;
+    const hit = wordList(word.length).find((w) => foldWord(w) === word);
+    return { word, answer: hit || word };
+  }
+
+  /* ---------- drawing ---------- */
+  let kbFor = "";                  // the language the keyboard was built for; it is kept while that stays
+  function buildKeyboard() {
+    const kb = $("wcKb");
+    if (kbFor === lang) {
+      Object.keys(keys).forEach((l) => keys[l].classList.remove("hit", "near", "miss"));
+      return;
+    }
+    kbFor = lang;
+    kb.innerHTML = "";
+    keys = {};
+    const rows = LAYOUTS[lang === "de" ? "qwertz" : "qwerty"];
+    rows.forEach((letters, r) => {
+      const row = document.createElement("div");
+      row.className = "wc-kb-row";
+      const key = (cls, html, label, fn) => {
+        const b = document.createElement("button");
+        b.className = "wc-key" + (cls ? " " + cls : "");
+        b.innerHTML = html;
+        if (label) b.setAttribute("aria-label", label);
+        b.addEventListener("click", fn);
+        row.appendChild(b);
+        return b;
+      };
+      const gap = () => { const g = document.createElement("span"); g.className = "wc-kb-gap"; row.appendChild(g); };
+      if (r === 1) gap();
+      if (r === 2) key("wide", icon("check"), t("wcEnter"), () => submit()).dataset.key = "Enter";
+      letters.split("").forEach((l) => {
+        const b = key("", l, "", () => type(l));
+        b.dataset.key = l;
+        keys[l] = b;
+      });
+      if (r === 2) key("wide", BACK_SVG, t("wcBack"), () => back()).dataset.key = "Backspace";
+      if (r === 1) gap();
+      kb.appendChild(row);
+    });
+  }
+
+  /* The tiles are made once (enough for the longest word) and reused: each
+     word takes as many as it needs and the rest wait outside the grid. */
+  const tilePool = [];
+  function buildGrid() {
+    const grid = $("wcGrid");
+    const count = n() * WORD_ROWS;
+    while (tilePool.length < count) {
+      const el = document.createElement("div");
+      el.setAttribute("aria-hidden", "true");     // the rows are read out through #wcLive instead
+      tilePool.push(el);
+    }
+    tiles = tilePool.slice(0, count);
+    tiles.forEach((el, k) => {
+      el.getAnimations && el.getAnimations().forEach((a) => a.cancel());
+      el.className = "wc-tile" + (k < n() ? " now" : "");
+      el.textContent = "";
+    });
+    grid.style.setProperty("--n", n());
+    grid.setAttribute("aria-label", t("wcGridAria", { n: n() }));
+    grid.replaceChildren.apply(grid, tiles);
+  }
+
+  function renderHud() {
+    $("wcScore").textContent = score;
+    $("wcNum").textContent = Math.min(index + 1, run.length) + "/" + run.length;
+    $("wcStreak").textContent = streak;
+    $("wcStreakBox").classList.toggle("hot", streak >= 3);
+  }
+
+  function renderHint() {
+    const left = WORD_HINTS - hints;
+    const btn = $("wcHint");
+    $("wcHintN").textContent = left;
+    btn.disabled = left <= 0 || wordOver || over || unknownPlaces().length === 0;
+    btn.setAttribute("aria-label", I18n.tn("wcHintAria", left, { p: WORD_HINT_COST }));
+  }
+
+  /** Paint one place of the current row from `cur`; a typed letter pops. */
+  function paintPlace(i, pop) {
+    const el = tiles[guesses.length * n() + i];
+    if (!el) return;
+    const l = cur[i];
+    el.textContent = l || "";
+    el.className = "wc-tile now" + (fixed.has(i) ? " hit" : l ? " filled" : "");
+    if (pop && l) UI.bump(el, 1.12);
+  }
+
+  function setKey(letter, mark) {
+    const k = keys[letter];
+    if (!k || (RANK[keyMarks[letter]] || 0) >= RANK[mark]) return;
+    keyMarks[letter] = mark;
+    k.classList.remove("hit", "near", "miss");
+    k.classList.add(mark);
+  }
+
+  const MARK_TEXT = { hit: "wcLegHit", near: "wcLegNear", miss: "wcLegMiss" };
+  function say(text) { $("wcLive").textContent = text; }
+
+  /** A short message over the board, for a guess that can't be checked. */
+  function toast(text) {
+    const el = $("wcToast");
+    el.textContent = text;
+    el.classList.add("show");
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => el.classList.remove("show"), 1400);
+    say(text);
+  }
+
+  /* ---------- typing ---------- */
+  const canType = () => isActive() && !over && !wordOver && !busy;
+
+  /* A revealed letter holds its place. Typing steps over it, and typing that
+     same letter there just moves past it, so the whole word can be typed
+     with or without the letters already shown. */
+  function type(letter) {
+    if (!canType()) return;
+    Sound.init();
+    while (pos < cur.length && fixed.has(pos)) {
+      if (cur[pos] === letter) { pos++; return; }
+      pos++;
+    }
+    if (pos >= cur.length) return;
+    cur[pos] = letter;
+    paintPlace(pos, true);
+    pos++;
+    Sound.click();
+  }
+
+  function back() {
+    if (!canType()) return;
+    let k = pos - 1;
+    while (k >= 0 && fixed.has(k)) k--;
+    if (k < 0) return;
+    cur[k] = null;
+    pos = k;
+    paintPlace(k);
+  }
+
+  function refuse(text) {
+    rowTiles(guesses.length).forEach((el) => UI.shake(el, 6));
+    UI.haptic(40);
+    toast(text);
+  }
+
+  function submit() {
+    if (!canType()) return;
+    Sound.init();
+    if (cur.some((l) => l == null)) { refuse(t("wcShort")); return; }
+    const guess = cur.join("");
+    if (guesses.indexOf(guess) !== -1) { refuse(t("wcDupe")); return; }
+    check(guess, false);
+  }
+
+  /** Places whose letter the player has not been shown yet. */
+  function unknownPlaces() {
+    const out = [];
+    for (let i = 0; i < n(); i++) if (!known.has(i)) out.push(i);
+    return out;
+  }
+
+  /** Reveal one letter the player hasn't seen, in its place on the current row, for WORD_HINT_COST points off the word. */
+  function hint() {
+    if (!canType() || hints >= WORD_HINTS) return;
+    const open = unknownPlaces();
+    if (!open.length) return;
+    Sound.init();
+    const i = open[Math.floor(Math.random() * open.length)];
+    hints++;
+    known.add(i);
+    fixed.add(i);
+    cur[i] = item.word[i];
+    paintPlace(i);
+    UI.bump(tiles[guesses.length * n() + i], 1.18);
+    setKey(item.word[i], "hit");
+    Sound.click();
+    renderHint();
+    say(item.word[i] + " " + t("wcLegHit"));
+  }
+
+  /* ---------- checking a guess ---------- */
+  /**
+   * Mark a full row. The tiles turn over one after another (transform only),
+   * each one's colour landing half-way through its turn with a tick; the
+   * outcome follows when the last tile has landed. `instant` (tests, and
+   * reduced motion) does it all at once.
+   */
+  function check(guess, instant) {
+    const r = guesses.length;
+    // A solve's effects start from the row and (for a new best) the score
+    // box: both are measured now, before this check writes anything.
+    const geo = guess === item.word ? measure(r) : null;
+    const marks = markGuess(item.word, guess);
+    guesses.push(guess);
+    marks.forEach((m, i) => { if (m === "hit") known.add(i); });
+    const row = rowTiles(r);
+    const still = instant || reducedMotion();
+    const land = (i) => {
+      row[i].textContent = guess[i];
+      row[i].className = "wc-tile " + marks[i];
+      if (!still) Sound.flip(i);
+    };
+    busy = true;
+    if (still) {
+      row.forEach((el, i) => land(i));
+    } else {
+      row.forEach((el, i) => {
+        if (el.animate) {
+          el.animate([{ transform: "scaleY(1)" }, { transform: "scaleY(0)", offset: 0.5 }, { transform: "scaleY(1)" }],
+                     { duration: FLIP_MS, delay: i * FLIP_GAP, easing: "ease-in-out" });
+        }
+        later(() => land(i), i * FLIP_GAP + FLIP_MS / 2);
+      });
+    }
+    const settle = () => {
+      busy = false;
+      guess.split("").forEach((l, i) => setKey(l, marks[i]));
+      say(t("wcRow", { r: r + 1, res: guess.split("").map((l, i) => l + " " + t(MARK_TEXT[marks[i]])).join(", ") }));
+      if (guess === item.word) solved(r, geo);
+      else if (guesses.length >= WORD_ROWS) missed();
+      else nextRow();
+    };
+    if (still) settle();
+    else later(settle, (n() - 1) * FLIP_GAP + FLIP_MS);
+  }
+
+  function nextRow() {
+    cur = new Array(n()).fill(null);
+    pos = 0;
+    fixed = new Set();
+    rowTiles(guesses.length).forEach((el) => el.classList.add("now"));
+    renderHint();
+  }
+
+  /* ---------- a word's outcome ---------- */
+  /** Where row r and the score box are, for the confetti and the floating points. Reads only. */
+  function measure(r) {
+    const row = rowTiles(r);
+    const a = row[0].getBoundingClientRect(), b = row[row.length - 1].getBoundingClientRect();
+    return { rect: { left: a.left, top: a.top, width: b.right - a.left, height: a.height },
+             box: $("wcScoreBox").getBoundingClientRect() };
+  }
+
+  function solved(r, geo) {
+    const guessNo = r + 1;
+    const points = wordPoints(guessNo, streak, hints, n());
+    const row = rowTiles(r);
+    const rect = geo.rect;
+    score += points;
+    streak++;
+    bestStreak = Math.max(bestStreak, streak);
+    const record = passesBest(best, score, passedBest);
+    if (record) passedBest = true;
+    results.push({ word: item.word, answer: shown(item), solved: true, guesses: guessNo, hints, points });
+    wordOver = true;
+
+    Sound.correct(streak);
+    UI.setHeat(heatOf(streak));
+    if (!reducedMotion()) {
+      row.forEach((el, i) => {
+        if (el.animate) el.animate([{ transform: "none" }, { transform: "translateY(-28%)" }, { transform: "none" }],
+                                   { duration: 360, delay: i * 60, easing: "cubic-bezier(.3,1.4,.5,1)" });
+      });
+    }
+    UI.floatPoints(points, rect, [chaseTag(best, score)]);
+    if (!record) UI.burst(rect);
+    UI.haptic(12);
+    // One banner a word: a new best first, then a streak milestone, then a first-try solve.
+    const combo = [3, 5, 7, 10].indexOf(streak) !== -1 ? t("combo" + streak) : "";
+    if (record) UI.recordMoment($("wcScoreBox"), geo.box);
+    else if (combo) { UI.banner(combo, "fire"); UI.haptic([15, 40, 15]); }
+    else if (guessNo === 1) { UI.banner(t("wcOneShot"), "tier-star", "gold"); UI.haptic([15, 40, 15]); }
+    if (!record && (combo || guessNo === 1)) UI.flash("good");
+    renderHud();
+    UI.bump($("wcScore"), 1.35);
+    UI.bump($("wcStreakBox"), 1.12);
+    showReveal(true, points);
+  }
+
+  function missed() {
+    const lost = streak >= 3;
+    streak = 0;
+    results.push({ word: item.word, answer: shown(item), solved: false, guesses: WORD_ROWS, hints, points: 0 });
+    wordOver = true;
+    Sound.wrong();
+    if (lost) Sound.streakLost();
+    UI.setHeat(0);
+    UI.flash("bad");
+    UI.haptic([30, 50, 30]);
+    renderHud();
+    showReveal(false, 0);
+  }
+
+  /** The word as written, over the keyboard, with the button on. */
+  function showReveal(good, points) {
+    const rv = $("wcReveal");
+    rv.classList.toggle("good", good);
+    rv.classList.toggle("bad", !good);
+    setIconText($("wcRevTitle"), good ? "check" : "cross", good ? t("wcSolved") : t("wcMissed"));
+    $("wcRevPts").textContent = points > 0 ? t("pts", { n: points }) : "";
+    const parts = t("wcWordWas").split("{a}");
+    const ans = document.createElement("b");
+    ans.textContent = shown(item);
+    $("wcRevAns").textContent = "";
+    $("wcRevAns").append(parts[0], ans, parts[1] || "");
+    $("wcNext").textContent = index >= run.length - 1 ? t("seeResults") : t("wcNext");
+    rv.classList.add("show");
+    rv.setAttribute("aria-hidden", "false");
+    $("wcKb").inert = true;
+    renderHint();
+    say((good ? t("wcSolved") : t("wcMissed")) + " " + t("wcWordWas", { a: shown(item) }));
+  }
+
+  function hideReveal() {
+    $("wcReveal").classList.remove("show");
+    $("wcReveal").setAttribute("aria-hidden", "true");
+    $("wcKb").inert = false;
+  }
+
+  /** Open word `index` of the run. */
+  function openWord() {
+    if (forced) { run[index] = forced; forced = null; }
+    item = run[index];
+    rememberWord(lang, item.word);
+    guesses = []; hints = 0; known = new Set(); fixed = new Set(); keyMarks = {};
+    cur = new Array(n()).fill(null);
+    pos = 0;
+    wordOver = false; busy = false;
+    Object.keys(keys).forEach((l) => keys[l].classList.remove("hit", "near", "miss"));
+    $("wcLen").textContent = t("wcLetters", { n: n() });
+    buildGrid();
+    hideReveal();
+    $("wcToast").classList.remove("show");
+    renderHud();
+    renderHint();
+    UI.enter($("wcGrid"), { y: 10 });
+    say(t("wcGridAria", { n: n() }));
+  }
+
+  function next() {
+    if (!wordOver || over || busy) return;
+    Sound.init();
+    Sound.click();
+    if (index >= run.length - 1) { finish(); return; }
+    index++;
+    openWord();
+  }
+
+  /* ---------- the run ---------- */
+  function start() {
+    gen++;
+    Sound.init();
+    Music.start();
+    Music.setMode("quiz");
+    UI.setHeat(0);
+    lang = I18n.code();
+    run = drawWords();
+    index = 0; score = 0; streak = 0; bestStreak = 0; results = [];
+    best = parseInt(progress.best.words, 10) || 0;
+    passedBest = false;
+    over = false;
+    $("wcScoreBox").classList.remove("record");
+    $("wcOver").classList.remove("show");
+    buildKeyboard();
+    UI.showScreen("words");
+    openWord();
+    Sound.start();
+  }
+
+  function finish() {
+    over = true; wordOver = true; busy = false;
+    hideReveal();
+    Music.setMode("home");
+    UI.setHeat(0);
+    const solvedN = results.filter((r) => r.solved).length;
+    const newBest = score > best;
+    if (newBest) { progress.best.words = score; markProgressDirty(); }
+    const pct = Math.round(solvedN / Math.max(1, run.length) * 100);
+    const tier = [[100, "trophy", "tier100"], [80, "tier-crown", "tier80"], [60, "tier-star", "tier60"],
+                  [40, "tier-up", "tier40"], [20, "tier-book", "tier20"], [0, "tier-clover", "tier0"]].find((x) => pct >= x[0]);
+    $("wcOverEmoji").innerHTML = icon(tier[1]);
+    $("wcOverTitle").textContent = t(tier[2]);
+    $("wcOverScore").textContent = score;
+    $("wcOverSolved").textContent = solvedN + "/" + run.length;
+    $("wcOverBestVal").textContent = Math.max(best, score);
+    $("wcOverStreak").textContent = bestStreak;
+    $("wcOverBest").classList.toggle("show", newBest);
+    const list = $("wcRecap");
+    list.innerHTML = "";
+    results.forEach((r) => {
+      const row = document.createElement("div");
+      row.className = "rev-row " + (r.solved ? "ok" : "no");
+      row.innerHTML = '<span class="dot">' + (r.solved ? "✓" : "✗") + '</span><span class="q"></span><span class="wc-row"></span><span class="wc-pts"></span>';
+      row.querySelector(".q").textContent = r.answer;
+      // the row it was cracked on, out of six
+      row.querySelector(".wc-row").textContent = r.solved ? r.guesses + "/" + WORD_ROWS : "–";
+      row.querySelector(".wc-pts").textContent = r.solved ? "+" + r.points : "0";
+      list.appendChild(row);
+    });
+    $("wcOver").classList.add("show");
+    UI.enter(document.querySelector(".wc-over-card"), { y: 30, scale: 0.9, duration: 380 });
+    UI.haptic([40, 60, 40]);
+    Sound.hush();
+    Sound.finish(solvedN >= run.length / 2);
+    renderHud();
+    flushProgress();          // a finished run is a natural checkpoint
+    $("wcAgain").focus({ preventScroll: true });
+  }
+
+  /** Leave for home. A run left before its end saves no best. */
+  function quit() {
+    gen++;
+    over = true; wordOver = true; busy = false;
+    hideReveal();
+    $("wcOver").classList.remove("show");
+    Music.setMode("home");
+    UI.setHeat(0);
+    Sound.hush();
+    Sound.click();
+    UI.refreshHome();
+    UI.showScreen("home");
+  }
+
+  const isActive = () => $("words").classList.contains("active");
+
+  return {
+    start, quit, next, type, back, submit, hint, isActive,
+    key(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (over) {
+        if (!$("wcOver").classList.contains("show")) return;
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); leaveFinished("words", start); }
+        else if (e.key === "Escape") { e.preventDefault(); leaveFinished("words", quit); }
+        return;
+      }
+      if (e.key === "Escape") { e.preventDefault(); quit(); return; }
+      if (e.key === "Enter" || (e.key === " " && wordOver)) { e.preventDefault(); if (wordOver) next(); else submit(); return; }
+      if (e.key === "Backspace") { e.preventDefault(); back(); return; }
+      if (e.key.length === 1) {
+        const l = foldWord(e.key);
+        if (/^[A-Z]$/.test(l)) { e.preventDefault(); type(l); }
+      }
+    },
+    /** Tests: make the next word this one (letters, 4 to 7 once folded). With nothing guessed yet, it replaces the open word. */
+    force(x) {
+      const w = lookup(x);
+      if (!w) return false;
+      if (!over && !wordOver && !busy && guesses.length === 0 && hints === 0) { run[index] = w; openWord(); }
+      else forced = w;
+      return true;
+    },
+    /** Tests: solve the open word at once (on the current row). */
+    solve() { if (canType()) check(item.word, true); },
+    /** Tests: use up the open word's rows at once with wrong guesses. */
+    fail() {
+      const fill = "QXZJKVWYBF";
+      for (let k = 0; canType() && k < fill.length; k++) {
+        const guess = fill[k].repeat(n());
+        if (guess !== item.word && guesses.indexOf(guess) === -1) check(guess, true);
+      }
+    },
+    /** Tests: a snapshot of the run. */
+    debug: () => ({
+      word: item ? item.word : "", answer: item ? shown(item) : "", lang,
+      index, run: run.map((w) => w.word), guesses: guesses.slice(), cur: cur.map((l) => l || ""), fixed: Array.from(fixed),
+      hints, score, streak, bestStreak, best, passedBest, wordOver, over, busy, results: results.map((r) => Object.assign({}, r)),
+      keyMarks: Object.assign({}, keyMarks), layout: Object.keys(keys).join("")
+    }),
+    /** Tests: the best this run is racing (as if saved before it began), and the streak so far. */
+    testSetup(opts) {
+      if (opts.best != null) { best = opts.best; passedBest = false; $("wcScoreBox").classList.remove("record"); }
+      if (opts.streak != null) { streak = opts.streak; renderHud(); }
+    }
+  };
+})();
+
+/* ================================================================
    7. BOOT — wiring, input, background flourishes
    ================================================================ */
 function toggleMute() {
@@ -6729,7 +7689,7 @@ function wireInput() {
     t.addEventListener("click", () => UI.setMode(t.dataset.mode));
     // Arrow keys move between tabs, as a tablist should.
     t.addEventListener("keydown", (e) => {
-      const order = ["quiz", "blocks"];
+      const order = MODES;
       const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
       if (!step) return;
       e.preventDefault();
@@ -6751,6 +7711,14 @@ function wireInput() {
   $("bkHome").addEventListener("click", () => leaveFinished("blocks", () => Blocks.quit()));
   $("bkAgain").addEventListener("click", () => leaveFinished("blocks", () => Blocks.start()));
   $("bkBomb").addEventListener("click", () => Blocks.toggleBomb());
+  $("muteBtn3").addEventListener("click", toggleMute);
+  $("wcQuit").addEventListener("click", () => Words.quit());
+  $("wcHint").addEventListener("click", () => Words.hint());
+  $("wcNext").addEventListener("click", () => Words.next());
+  $("wcHome").addEventListener("click", () => leaveFinished("words", () => Words.quit()));
+  $("wcAgain").addEventListener("click", () => leaveFinished("words", () => Words.start()));
+  // The on-screen keys never take focus, so Enter on the physical keyboard always checks the guess.
+  $("wcKb").addEventListener("mousedown", (e) => e.preventDefault());
   window.addEventListener("resize", () => { if (Blocks.isActive()) Blocks.layout(); else UI.fitTeasers(); });
 
   // Unlock audio on the very first interaction, whatever it is, and start the
@@ -6774,6 +7742,7 @@ function wireInput() {
       return;
     }
     if (Blocks.isActive()) { Blocks.key(e); return; }
+    if (Words.isActive()) { Words.key(e); return; }
     if ((e.key === "Enter" || e.key === " ") && document.activeElement === $("bestChip") && $("bestChip").classList.contains("lb")) {
       e.preventDefault(); UI.openBoard(); return;
     }
@@ -6853,7 +7822,15 @@ if (/[?&]debug\b/.test(location.search)) {
     results() { Game.end(); },
     startBlocks() { Blocks.start(); },
     pickBlocks() { document.querySelector("#bkBoard .bk-block").click(); },
-    blastBlocks() { const d = Blocks.debug(); if (d.open) document.querySelector('#bkAnswers .ans[data-idx="' + d.correctIndex + '"]').click(); }
+    blastBlocks() { const d = Blocks.debug(); if (d.open) document.querySelector('#bkAnswers .ans[data-idx="' + d.correctIndex + '"]').click(); },
+    /** Word Crack: start a run; force the next word (__dbg.word("PLANET")); solve or fail the open word at once. */
+    startWords() { Words.start(); },
+    word(x) { return Words.force(x); },
+    solveWord() { Words.solve(); },
+    failWord() { Words.fail(); },
+    /** Type a guess into the open row (no checking), so the next call can time the check alone. */
+    typeWord(letters) { String(letters).split("").forEach((l) => Words.type(foldWord(l))); },
+    checkWord() { Words.submit(); }
   };
 }
 </script>
