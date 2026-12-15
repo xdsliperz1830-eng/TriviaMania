@@ -82,7 +82,7 @@
     "wHow1": "Errate das versteckte Wort. Jeder Versuch zeigt, welche Buchstaben drin sind und wo.", "wHow2": "{n} Wörter pro Runde, von {a} bis {b} Buchstaben. Je {g} Versuche, keine Uhr.",
     "wHow3": "Hängst du fest? Deck einen Buchstaben für {p} Punkte auf.", "wcLegHit": "Richtige Stelle",
     "wcLegNear": "Falsche Stelle", "wcLegMiss": "Nicht im Wort",
-    "wcWord": "Wort", "wcHint": "Buchstabe zeigen",
+    "wcWord": "Wort", "wcHint": "Buchstaben zeigen",
     "wcHintAria": "Buchstaben zeigen: noch {n}, kostet {p} Punkte", "wcEnter": "Prüfen",
     "wcBack": "Buchstaben löschen", "wcKbAria": "Tastatur",
     "wcGridAria": "Versuche für ein Wort mit {n} Buchstaben", "wcShort": "Zu wenige Buchstaben",

@@ -1305,6 +1305,11 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
   background:var(--ink);color:#fff;font-weight:900;font-size:.86rem;opacity:0;transform:translate(-50%,-4px);
   transition:opacity .18s ease,transform .18s ease}
 .wc-toast.show{opacity:1;transform:translate(-50%,0)}
+/* The message sits over the "N letters" line above the grid, never over a row of tiles. */
+.wc-toast{top:auto;bottom:calc(100% + 2px)}
+/* On the keys the mark goes in the bottom corner, clear of the letter. */
+.wc-key::after{top:auto;bottom:2px;right:2px;width:6px;height:6px}
+.wc-key.near::after{border-width:1.5px}
 
 .wc-controls{position:relative;flex:0 0 auto;display:flex;flex-direction:column;gap:7px}
 .wc-tools{display:flex;justify-content:center;min-height:38px}
@@ -7089,7 +7094,7 @@ const Words = (() => {
   function buildKeyboard() {
     const kb = $("wcKb");
     if (kbFor === lang) {
-      Object.keys(keys).forEach((l) => keys[l].classList.remove("hit", "near", "miss"));
+      clearKeys();
       return;
     }
     kbFor = lang;
@@ -7175,9 +7180,15 @@ const Words = (() => {
     keyMarks[letter] = mark;
     k.classList.remove("hit", "near", "miss");
     k.classList.add(mark);
+    k.setAttribute("aria-label", letter + ", " + t(MARK_TEXT[mark]));   // the mark is read out, not only shown
+  }
+  /** Clear every key's mark (and its spoken mark) for a new word. */
+  function clearKeys() {
+    Object.keys(keys).forEach((l) => { keys[l].classList.remove("hit", "near", "miss"); keys[l].removeAttribute("aria-label"); });
   }
 
   const MARK_TEXT = { hit: "wcLegHit", near: "wcLegNear", miss: "wcLegMiss" };
+  let lastRowText = "";             // the last row's result, so the word's outcome can be read after it, not instead of it
   function say(text) { $("wcLive").textContent = text; }
 
   /** A short message over the board, for a guess that can't be checked. */
@@ -7298,7 +7309,8 @@ const Words = (() => {
     const settle = () => {
       busy = false;
       guess.split("").forEach((l, i) => setKey(l, marks[i]));
-      say(t("wcRow", { r: r + 1, res: guess.split("").map((l, i) => l + " " + t(MARK_TEXT[marks[i]])).join(", ") }));
+      lastRowText = t("wcRow", { r: r + 1, res: guess.split("").map((l, i) => l + " " + t(MARK_TEXT[marks[i]])).join(", ") });
+      say(lastRowText);
       if (guess === item.word) solved(r, geo);
       else if (guesses.length >= WORD_ROWS) missed();
       else nextRow();
@@ -7391,7 +7403,7 @@ const Words = (() => {
     rv.setAttribute("aria-hidden", "false");
     $("wcKb").inert = true;
     renderHint();
-    say((good ? t("wcSolved") : t("wcMissed")) + " " + t("wcWordWas", { a: shown(item) }));
+    say(lastRowText + " " + (good ? t("wcSolved") : t("wcMissed")) + " " + t("wcWordWas", { a: shown(item) }));
   }
 
   function hideReveal() {
@@ -7404,12 +7416,14 @@ const Words = (() => {
   function openWord() {
     if (forced) { run[index] = forced; forced = null; }
     item = run[index];
-    rememberWord(lang, item.word);
+    // Only remember a word drawn from this language's own list: an old cached language pack
+    // without words falls back to English, and those must not fill this language's memory.
+    if (lang === "en" || I18n.words()) rememberWord(lang, item.word);
     guesses = []; hints = 0; known = new Set(); fixed = new Set(); keyMarks = {};
     cur = new Array(n()).fill(null);
     pos = 0;
     wordOver = false; busy = false;
-    Object.keys(keys).forEach((l) => keys[l].classList.remove("hit", "near", "miss"));
+    clearKeys();
     $("wcLen").textContent = t("wcLetters", { n: n() });
     buildGrid();
     hideReveal();
@@ -7510,6 +7524,10 @@ const Words = (() => {
     start, quit, next, type, back, submit, hint, isActive,
     key(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Enter or Space on a button the player tabbed to (Hint, Mute, Quit, the results buttons) is that
+      // button's own press, not a guess or Play Again.
+      const ae = document.activeElement;
+      if ((e.key === "Enter" || e.key === " ") && ae && ae.tagName === "BUTTON" && !ae.classList.contains("wc-key") && $("words").contains(ae)) return;
       if (over) {
         if (!$("wcOver").classList.contains("show")) return;
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); leaveFinished("words", start); }
@@ -7717,8 +7735,9 @@ function wireInput() {
   $("wcNext").addEventListener("click", () => Words.next());
   $("wcHome").addEventListener("click", () => leaveFinished("words", () => Words.quit()));
   $("wcAgain").addEventListener("click", () => leaveFinished("words", () => Words.start()));
-  // The on-screen keys never take focus, so Enter on the physical keyboard always checks the guess.
-  $("wcKb").addEventListener("mousedown", (e) => e.preventDefault());
+  // No button on this screen takes focus from a mouse press or tap (the keys, Hint, Mute, Quit), so
+  // Enter and Space on the physical keyboard always mean the guess. Tab still reaches them.
+  $("words").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
   window.addEventListener("resize", () => { if (Blocks.isActive()) Blocks.layout(); else UI.fitTeasers(); });
 
   // Unlock audio on the very first interaction, whatever it is, and start the
