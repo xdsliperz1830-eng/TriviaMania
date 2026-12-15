@@ -1408,6 +1408,39 @@ body.playing #bg .orb,body.playing #bg .spark{animation-play-state:paused}
   .wc-reveal{gap:2px;padding:5px 10px 6px}
   .wc-next{min-height:38px;padding:5px 14px;font-size:.95rem}
 }
+/* Monitors: the mode grows with the window instead of stopping at phone size.
+   Wider and taller than the other screens, bigger tiles (up to 112px), and a
+   keyboard sized for a mouse or a big touchscreen. Windows under 800px tall
+   (laptops, phones, tablets) keep the tuned rules above: there, bigger
+   spacing would only shrink the tiles. */
+@media (min-width:900px) and (min-height:800px){
+  #words.screen{max-width:min(980px,100%);max-height:min(1240px,100%)}
+  #words{gap:10px}
+  .wc-main{gap:8px}
+  .wc-len{font-size:clamp(1rem,2.2vh,1.4rem)}
+  .wc-grid{--g:clamp(5px,.8vh,10px)}
+  @supports (width:1cqw){
+    .wc-grid{--t:min(calc((100cqh - 5 * var(--g) - 4px) / 6),calc((100cqw - (var(--n) - 1) * var(--g) - 4px) / var(--n)),112px)}
+  }
+  .wc-tile{border-width:clamp(3px,calc(var(--t) * .04),4px)}
+  .wc-tile::after{--c:clamp(5px,calc(var(--t) * .14),15px);top:4px;right:4px}
+  .wc-tile.near::after{border-width:clamp(2px,calc(var(--t) * .03),3px)}
+  .wc-toast{font-size:1.05rem;padding:8px 18px}
+  .wc-controls{gap:clamp(7px,1.1vh,14px)}
+  .wc-tools{min-height:clamp(38px,4.6vh,52px)}
+  .wc-hint{font-size:clamp(.95rem,1.9vh,1.25rem);padding:5px 12px 5px 8px}
+  .wc-kb{max-width:clamp(560px,80vh,800px);gap:clamp(6px,.8vh,10px)}
+  .wc-kb-row{gap:clamp(4px,.6vh,8px)}
+  .wc-key{max-width:clamp(48px,6.4vh,72px);height:clamp(38px,5.6vh,64px);font-size:clamp(1.08rem,2.3vh,1.6rem);border-radius:clamp(9px,1.1vh,13px)}
+  .wc-key.wide{max-width:clamp(72px,9.6vh,108px)}
+  .wc-key::after{width:clamp(6px,.8vh,9px);height:clamp(6px,.8vh,9px);bottom:3px;right:3px}
+  .wc-reveal{gap:8px;padding:clamp(9px,1.6vh,18px) clamp(12px,2vh,22px)}
+  .wc-rev-head{font-size:clamp(1rem,2.1vh,1.4rem)}
+  .wc-rev-pts{font-size:clamp(1.1rem,2.4vh,1.6rem)}
+  .wc-rev-ans{font-size:clamp(.92rem,1.9vh,1.25rem)}
+  .wc-rev-ans b{font-size:clamp(1.3rem,3vh,2rem)}
+  .wc-next{min-height:clamp(44px,5.6vh,60px);font-size:clamp(1.02rem,2vh,1.3rem)}
+}
 @media (prefers-reduced-motion:reduce){
   .wc-toast,.wc-reveal,.wc-reveal.show{transition:none}
   .wc-toast{transform:translate(-50%,0)}

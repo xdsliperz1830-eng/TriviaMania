@@ -588,6 +588,34 @@ const plainWords = (page, len) => page.evaluate((n) => wordList(n).map(foldWord)
     await ctx.close();
   }
 
+  // ---- Monitors: the board grows with the window ----
+  // At 1920x1080 the tiles stopped at 72px and the keys at 44px, a phone-sized
+  // board in the middle of a monitor. Windows 800px tall or more scale up;
+  // shorter laptop windows keep their tuned layout.
+  const sizeAt = async (w, h, word) => {
+    const { ctx, page } = await open(browser, { viewport: { width: w, height: h } });
+    await runWith(page, word);
+    await page.waitForTimeout(450);
+    const m = await page.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const ls = [...document.querySelectorAll("#words .hud, #wcLen, #wcGrid, #wcHint, #wcKb")].map((e) => e.getBoundingClientRect());
+      return { tile: box("#wcGrid .wc-tile").width, key: box(".wc-key").height, kb: box("#wcKb").width,
+               bottom: Math.max(...ls.map((r) => r.bottom)), right: Math.max(...ls.map((r) => r.right)),
+               sx: document.documentElement.scrollWidth > innerWidth, sy: document.scrollingElement.scrollHeight > innerHeight + 1 };
+    });
+    await ctx.close();
+    return m;
+  };
+  const fhd = await sizeAt(1920, 1080, "PLANET");
+  ck(fhd.tile >= 96 && fhd.key >= 56 && fhd.kb >= 740, "1920x1080: big tiles and keys (" + Math.round(fhd.tile) + "px tiles, " + Math.round(fhd.key) + "px keys)");
+  ck(fhd.bottom <= 1080 && fhd.right <= 1920 && !fhd.sx && !fhd.sy, "1920x1080: all of it on screen, no scrolling");
+  const qhd = await sizeAt(2560, 1440, "KITCHEN");
+  ck(qhd.tile >= 100 && qhd.tile <= 112.5 && !qhd.sx && !qhd.sy && qhd.bottom <= 1440, "2560x1440: seven tiles at most 112px, on screen");
+  const lap = await sizeAt(1366, 657, "PLANET");
+  ck(lap.tile >= 56 && lap.key <= 44 && lap.bottom <= 657 && !lap.sy, "1366x657 laptop window: tuned layout kept, nothing pushed off screen");
+  const phone = await sizeAt(390, 844, "PLANET");
+  ck(phone.key === 44 && phone.kb <= 390 && !phone.sx, "phones are unchanged");
+
   await browser.close();
   suite.report();
 })().catch((e) => { console.error(e); process.exit(1); });
