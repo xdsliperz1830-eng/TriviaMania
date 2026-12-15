@@ -3,6 +3,77 @@
 Decisions, measurements and what is deliberately not done yet, so the next
 session starts from facts instead of memory. Newest first.
 
+## Word Crack (third mode)
+
+A word-deduction mode in the family of Mastermind and Lingo, in our own look:
+guess a hidden everyday word. An earlier draft drew the words from the trivia
+answers (with the question on a card); the owner changed the design, so the
+mode now has nothing to do with the questions: no question card, no category
+badge, no explanation, no category stars.
+
+### Built
+
+- `foldWord`, `markGuess` (two-pass, so a repeated letter is marked only as
+  often as the answer has it), `wordPoints(guess, streak, hints, len)`,
+  `wordList(len)`, `drawWords`, `rememberWord` and the `Words` module
+  (section 6c). Third home tab `#tabWords`, screen `#words`, results `#wcOver`.
+- A run is `WORD_LENGTHS` = 4, 5, 5, 6, 7 letters, so each run ramps up.
+- Scoring constants `WORD_*` sit next to `CHASE_RANGE` (base 100, +40 a row
+  left, +20 a letter over four, +10 streak step to +50, -50 a hint, floor 50).
+  Quiz, Daily, Block Blitz and the five server constants are untouched.
+- Word lists: English inline (`WORDS_EN`, one string per length), es/pt/de in
+  `lang/src/<code>/words.json`, built into `lang/<code>.js` as `w` by
+  `tools/make-lang.js`, whose `--check` now checks the lists too. The packs
+  load as before; `I18n.words()` hands the current one to `wordList`.
+- Save: `progress.best.words` (merged with `Math.max`, old saves load as 0) and
+  `progress.wr` = `{ lang: [folded words] }`, the last 100 words opened in each
+  language, joined with a cloud save (words already on the device count as
+  newer; malformed entries dropped). About 0.6 KB per language at most.
+- The grid's box is a flex child that never changes size; the tiles size
+  themselves with container query units, so a 4-letter word gets bigger tiles
+  than a 7-letter one when the width decides. No script measuring for layout.
+- Flips use `el.animate` on `transform` only, 80 ms apart; the one geometry
+  read (for the points float and the record moment) happens before any write.
+- `Sound.flip(i)`: a quiet triangle blip per tile, 659-1245 Hz.
+- Tests: `tests/words.test.js`. measure-fx row "words: guess flip" (4x
+  throttle): 58 fps, 3.5% slow frames, worst 33.4 ms, 13 layouts (the
+  "correct answer" row in the same run: 59.3 fps, 1.1%, worst 33.3 ms, 22 layouts).
+- Tiles are made once and reused from word to word; the keyboard is rebuilt
+  only when the language changes.
+
+### Word counts (4 / 5 / 6 / 7 letters)
+
+en 231 / 215 / 177 / 172, es 152 / 191 / 173 / 175, pt 152 / 160 / 171 / 190,
+de 175 / 206 / 201 / 158. Written by hand for this commit: everyday nouns,
+adjectives and base-form or infinitive verbs; no proper nouns, plurals of
+listed words, or words with a common rude second meaning (for pt that ruled
+out words like peru and pomba in pt, almeja and pico in es, Sack in de and
+beaver in en). No German word uses ß.
+
+### Decisions
+
+- No dictionary: any letters are a valid guess. A 4-language guess dictionary
+  would be heavy, and refusing a real word the list lacks is worse than
+  allowing a made-up one. A full-length guess is required and repeats are
+  refused with a shake and a message.
+- The reveal shows the word as written, in capitals with its accents (SOFÁ);
+  tiles and keys use the folded letters.
+- A word counts as played (remembered) when it opens, so a quit run's words
+  are remembered too. Quitting saves no best. No leaderboard, and it never
+  calls `Platform.sendScore`.
+- The NEW tag moved from Block Blitz to Word Crack. On narrow screens (under
+  460 px) the tabs get a tighter font and padding so three fit in German at
+  320 px.
+- The mode-name brand "Word Crack" is not translated.
+
+### Not done
+
+- The word lists were written without a native-speaker review; worth one per
+  language before a wide release.
+- No listening test of the flip sound on a phone speaker.
+- Not tried on a real low-end Android device; only throttled Chromium.
+- Word Crack has no Daily variant.
+
 ## Six upgrades for feel and replay
 
 Chosen by a panel (four designers, 23 proposals, two judges); the six both

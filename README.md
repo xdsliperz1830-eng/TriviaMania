@@ -26,10 +26,10 @@ shows means the same thing for every player.
 
 ## Modes
 
-The home screen has two tabs, **Quiz** and **Block Blitz** (marked NEW), and one
-Play button that starts whichever is selected. The last tab used is remembered.
-The best-score chip in the corner follows the tab: the quiz best for the chosen
-length, or the Block Blitz best.
+The home screen has three tabs, **Quiz**, **Block Blitz** and **Word Crack**
+(marked NEW), and one Play button that starts whichever is selected. The last
+tab used is remembered. The best-score chip in the corner follows the tab: the
+quiz best for the chosen length, the Block Blitz best or the Word Crack best.
 
 ### Daily challenge
 
@@ -76,6 +76,36 @@ its colour and icon. Each game uses five random categories.
 
 The board picks 8–11 rows to suit the screen. In landscape, the question panel
 sits beside the board instead of over it.
+
+### Word Crack
+
+A word-deduction game in our own look: guess a hidden everyday word. A row of
+empty tiles shows how many letters it has ("6 letters" above the grid), and
+the player has six guesses.
+
+- After each guess the tiles flip: green with a dot for the right letter in the
+  right spot, gold with a ring for a letter that is in the word elsewhere, dark
+  for a letter that isn't (a repeated letter is marked only as often as the word
+  has it). The on-screen keyboard (QWERTY, QWERTZ in German) keeps the best mark
+  each letter has had.
+- Any letters are accepted (there's no dictionary); a guess must fill every
+  tile, and repeating an earlier guess is refused.
+- A run is five words that grow: 4, 5, 5, 6 and 7 letters. No clock. A solved
+  word scores 100 + 40 per unused guess, +20 per letter over four, +10 for every
+  solved word in a row before it (up to +50), −50 per revealed letter, never
+  below 50. A missed word scores 0 and breaks the streak.
+- **Reveal a letter**: up to two per word, each fills one unknown tile.
+- After each word the word is shown as written (accents kept).
+- Words come from curated answer lists per language: English in `index.html`
+  (`WORDS_EN`), the others in `lang/src/<code>/words.json`, built into the
+  language packs. Tiles and keys use the folded letters (accents dropped,
+  ß→SS, upper case). A run never repeats a word, and the last 100 words played
+  in each language (`progress.wr`) are kept out of new runs.
+- The best run is saved (`progress.best.words`); quitting part-way saves
+  nothing. Word Crack earns no category stars and has no leaderboard.
+
+Keyboard: letters type, `Backspace` deletes, `Enter` checks the guess (or goes
+to the next word), `Esc` quits.
 
 ## Quiz
 
@@ -182,7 +212,10 @@ file per category with a question per line:
 refuses a file with the wrong number of lines, a missing field, two identical
 answers, a number that differs from the English answer, or an interface text
 that lost a `{placeholder}`. A new language also needs an entry in `LANGS` and
-`LOCALES` in `index.html`. The translations were machine-written and checked
+`LOCALES` in `index.html`. `words.json` holds Word Crack's answer words by
+length (`{"4": [...], "5": [...], "6": [...], "7": [...]}`); the tool checks
+at least 120 per length, letters only and the listed length once folded, and
+no word twice. The translations were machine-written and checked
 by these rules and by play-testing, not by native speakers, so a review by one
 per language is worth doing before a wide release.
 
@@ -204,7 +237,8 @@ since YouTube is not reachable from a test runner), the pluggable platform
 hooks (server-run daily, leaderboard, against a mock host), and performance
 against the published Playables limits under CPU throttling. Four more cover
 the game-feel upgrades: `feel` (heat, countdown, Block Blitz blast), `golden`,
-`record` and `stars`. They run in CI on
+`record` and `stars`. `words` covers Word Crack: the marking rules, the
+word lists, scoring, keyboard, effects and layout. They run in CI on
 every push and pull request, alongside the Reddit and Android apps' own tests
 (`npm test --prefix reddit`, `npm test --prefix android`); the Android job also
 builds a debug APK and keeps it on the run's page.

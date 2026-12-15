@@ -12,6 +12,11 @@
  *   ui.json          { "ui": { key: text }, "cats": { key: name } }
  *   <category>.txt   one question per line, in the same order as index.html:
  *                    question | correct answer | wrong | wrong | wrong | explanation
+ *   words.json       Word Crack's answer words: { "4": [...], "5": [...], "6": [...], "7": [...] },
+ *                    common everyday words written normally (accents kept, German
+ *                    nouns capitalised). Checked: at least WORDS_MIN a length, letters
+ *                    only and the listed length once folded (accents off, ß -> SS),
+ *                    and no word twice after folding.
  *
  * The order is what ties a translation to its question, so a line is never
  * moved, added or dropped on its own: change index.html and every language
@@ -59,6 +64,10 @@ if (args[0] === "--english") {
 }
 
 const checkOnly = args[0] === "--check";
+// Word Crack: the same folding as foldWord() in index.html.
+const WORD_LENGTHS = ["4", "5", "6", "7"];
+const WORDS_MIN = 120;
+const fold = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[ßẞ]/g, "SS").toUpperCase();
 const digits = (s) => (s.match(/\d/g) || []).join("");
 const holes = (s) => (s.match(/\{\w+\}/g) || []).sort().join(",");
 let failed = false;
@@ -85,6 +94,25 @@ codes.forEach((code) => {
     if (!(key in STR_EN) && !(/_1$/.test(key) && key.slice(0, -2) in STR_EN)) problems.push("ui.json: unknown key \"" + key + "\"");
   });
   CAT_KEYS.forEach((k) => { if (typeof cats[k] !== "string" || !cats[k].trim()) problems.push("ui.json: missing category name \"" + k + "\""); });
+
+  let words = {};
+  try { words = JSON.parse(fs.readFileSync(path.join(dir, "words.json"), "utf8")); }
+  catch (e) { problems.push("words.json: " + e.message); }
+  const folded = {};
+  WORD_LENGTHS.forEach((len) => {
+    const list = words[len];
+    if (!Array.isArray(list)) { problems.push("words.json: no list for length " + len); return; }
+    if (list.length < WORDS_MIN) problems.push("words.json: " + list.length + " words of " + len + " letters, expected at least " + WORDS_MIN);
+    list.forEach((w) => {
+      const f = fold(w);
+      if (typeof w !== "string" || !/^[A-Z]+$/.test(f)) problems.push("words.json: \"" + w + "\" is not letters only");
+      else if (String(f.length) !== len) problems.push("words.json: \"" + w + "\" has " + f.length + " letters once folded, but is listed under " + len);
+      else if (folded[f]) problems.push("words.json: \"" + w + "\" is the same as \"" + folded[f] + "\" once folded");
+      else folded[f] = w;
+    });
+  });
+  Object.keys(words).forEach((k) => { if (WORD_LENGTHS.indexOf(k) === -1) problems.push("words.json: unexpected length \"" + k + "\""); });
+  const wordCounts = WORD_LENGTHS.map((len) => (Array.isArray(words[len]) ? words[len].length : 0)).join("/");
 
   const rows = new Array(QUESTIONS.length);
   CAT_KEYS.forEach((cat) => {
@@ -125,7 +153,7 @@ codes.forEach((code) => {
   }
   const body = "/* Built by tools/make-lang.js from lang/src/" + code + "/. Edit the sources, not this file. */\n" +
     "BB_LANG(" + JSON.stringify(code) + ",{ui:" + JSON.stringify(ui) + ",cats:" + JSON.stringify(cats) +
-    ",q:[\n" + rows.map((r) => JSON.stringify(r)).join(",\n") + "\n]});\n";
+    ",w:" + JSON.stringify(words) + ",q:[\n" + rows.map((r) => JSON.stringify(r)).join(",\n") + "\n]});\n";
   const outFile = path.join(ROOT, "lang", code + ".js");
   if (checkOnly) {
     // The built file is committed, so it must match what the sources produce.
@@ -134,12 +162,12 @@ codes.forEach((code) => {
       failed = true;
       console.log(code + ": lang/" + code + ".js is out of date with lang/src/" + code + "/ (run: npm run lang)");
     } else {
-      console.log(code + ": ok (" + rows.length + " questions, " + Object.keys(ui).length + " interface texts)");
+      console.log(code + ": ok (" + rows.length + " questions, " + Object.keys(ui).length + " interface texts, words " + wordCounts + ")");
     }
     return;
   }
   fs.writeFileSync(outFile, body);
-  console.log(code + ": lang/" + code + ".js written (" + rows.length + " questions, " + Math.round(body.length / 1024) + " KB)");
+  console.log(code + ": lang/" + code + ".js written (" + rows.length + " questions, words " + wordCounts + ", " + Math.round(body.length / 1024) + " KB)");
 });
 
 process.exit(failed ? 1 : 0);

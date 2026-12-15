@@ -278,6 +278,32 @@ const seenCount = (page) => page.evaluate(() => progress.seen.length);
     await sp.close();
   }
 
+  /* ---------------------------------------------------------------------
+     On an iPhone, Safari paints the page's own colour wherever the screen
+     reaches past the backdrop (its toolbar slid away, the home indicator).
+     That colour was the bright top blue, so a flat band showed under the
+     dark bottom of the gradient. Emulated here by holding the page at a
+     small-viewport height inside a taller window.
+     --------------------------------------------------------------------- */
+  {
+    const bp = suite.watch(await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }));
+    await bp.goto(GAME_URL);
+    await bp.waitForTimeout(500);
+    await bp.addStyleTag({ content: "html,body{height:760px!important} #bg{height:760px!important}" });
+    await bp.waitForTimeout(150);
+    const shot = (await bp.screenshot()).toString("base64");
+    const [above, below] = await bp.evaluate(async (data) => {
+      const img = new Image(); img.src = "data:image/png;base64," + data; await img.decode();
+      const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+      const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+      const at = (y) => Array.from(g.getImageData(195, y, 1, 1).data.slice(0, 3));
+      return [at(752), at(800)];
+    }, shot);
+    const gap = Math.max(...above.map((v, i) => Math.abs(v - below[i])));
+    ck(gap <= 24, `iPhone: past the backdrop the page is the gradient's bottom colour, with no bright band (${above} above the edge, ${below} below)`);
+    await bp.close();
+  }
+
   await browser.close();
   suite.report();
 })();
